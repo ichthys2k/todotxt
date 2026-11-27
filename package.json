@@ -26,7 +26,8 @@
     "cap:open": "npx cap open",
     "cap:build": "npm run build && npx cap copy && npx cap sync",
     "obsidian:build": "node obsidian/build.mjs",
-    "browser:build": "node browser/build.mjs"
+    "browser:build": "node browser/build.mjs",
+    "artifact:build": "node artifact/build.mjs"
   },
   "dependencies": {
     "@capawesome/capacitor-google-sign-in": "^0.1.2",
