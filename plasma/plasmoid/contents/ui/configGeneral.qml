@@ -10,6 +10,7 @@ KCM.SimpleKCM {
     property alias cfg_archivePath: archivePath.text
     property string cfg_startView
     property string cfg_badgeMode
+    property alias cfg_showHidden: showHidden.checked
     property alias cfg_openAppCommand: openApp.text
     property string krunnerStatus: ""
 
@@ -73,6 +74,11 @@ KCM.SimpleKCM {
             valueRole: "value"
             Component.onCompleted: currentIndex = Math.max(0, indexOfValue(cfg_badgeMode))
             onActivated: cfg_badgeMode = currentValue
+        }
+        QQC2.CheckBox {
+            id: showHidden
+            Kirigami.FormData.label: "Ausgeblendete:"
+            text: "Zurückgestellte (t: noch nicht erreicht) und versteckte (h:1) Aufgaben anzeigen"
         }
         QQC2.TextField {
             id: openApp
