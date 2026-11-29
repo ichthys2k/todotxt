@@ -419,6 +419,17 @@ PlasmaExtras.Representation {
                     }
                 }
 
+                Kirigami.Heading { level: 5; text: "Kontexte"; opacity: 0.7; visible: root.contexts.length > 0; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.topMargin: Kirigami.Units.largeSpacing }
+                Repeater {
+                    model: root.contexts
+                    SidebarEntry {
+                        required property var modelData
+                        label: "@" + modelData.name
+                        count: modelData.count
+                        active: full.context === modelData.name
+                        onPicked: { full.context = full.context === modelData.name ? "" : modelData.name; full.rebuild(); }
+                    }
+                }
                 Kirigami.Heading { level: 5; text: "Projekte"; opacity: 0.7; visible: root.projects.length > 0; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.topMargin: Kirigami.Units.largeSpacing }
                 Repeater {
                     model: root.projects
@@ -431,17 +442,6 @@ PlasmaExtras.Representation {
                     }
                 }
 
-                Kirigami.Heading { level: 5; text: "Kontexte"; opacity: 0.7; visible: root.contexts.length > 0; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.topMargin: Kirigami.Units.largeSpacing }
-                Repeater {
-                    model: root.contexts
-                    SidebarEntry {
-                        required property var modelData
-                        label: "@" + modelData.name
-                        count: modelData.count
-                        active: full.context === modelData.name
-                        onPicked: { full.context = full.context === modelData.name ? "" : modelData.name; full.rebuild(); }
-                    }
-                }
                 Item { Layout.fillHeight: true }
             }
         }
