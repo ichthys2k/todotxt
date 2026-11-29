@@ -53,3 +53,5 @@ dist-portable-tmp/
 dist-obsidian/
 dist-browser/
 dist-artifact/
+dist-plasma/
+__pycache__/
