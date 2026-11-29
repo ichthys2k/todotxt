@@ -11,10 +11,12 @@
  *   add <text>                                                  add a line (natural dates applied)
  *   done|priority|due|threshold|edit|delete <idx> <line> [value]  change one line
  *   archive                                                     move done tasks to archive.txt
+ *   config [--todo p] [--archive p]                             store the paths (for KRunner and the widget)
+ *   init                                                        create an empty todo.txt if missing
  *   undo                                                        restore the state before the last change
  *
  * Options: --todo <path> --archive <path> (default: ~/.config/todotxt-plasma/config.json,
- * then ~/sync/todotxt/todo.txt and archive.txt next to it).
+ * then ~/todo.txt, or an existing ~/sync/todotxt/todo.txt; archive.txt next to it).
  * Each change reads the file fresh, edits the line found by its exact text, and refuses
  * to write when the file changed in between ("conflict").
  */
@@ -48,13 +50,23 @@ const dec = (s: string | undefined) => {
   try { return decodeURIComponent(s ?? ''); } catch { return s ?? ''; }
 };
 
+/** Without a setting: ~/todo.txt, or an existing ~/sync/todotxt/todo.txt (Syncthing setups). */
+const DEFAULT_TODO = '~/todo.txt';
+const defaultTodo = () =>
+  existsSync(expand('~/sync/todotxt/todo.txt')) && !existsSync(expand(DEFAULT_TODO)) ? '~/sync/todotxt/todo.txt' : DEFAULT_TODO;
+
+const readConfig = (): { todo?: string; archive?: string } => {
+  try { return JSON.parse(readFileSync(CONFIG, 'utf8')); } catch { return {}; }
+};
+
 function paths() {
-  let cfg: { todo?: string; archive?: string } = {};
-  try { cfg = JSON.parse(readFileSync(CONFIG, 'utf8')); } catch { /* defaults */ }
-  const todo = expand(dec(opts.todo) || cfg.todo || '~/sync/todotxt/todo.txt');
+  const cfg = readConfig();
+  const todo = expand(dec(opts.todo) || cfg.todo || defaultTodo());
   const archive = expand(dec(opts.archive) || cfg.archive || path.join(path.dirname(todo), 'archive.txt'));
   return { todo, archive };
 }
+
+const shorten = (p: string) => (p.startsWith(HOME + path.sep) ? '~' + p.slice(HOME.length) : p);
 
 // ---------- file access ----------
 type FileState = { lines: string[]; eol: string; trailing: boolean; mtime: number; text: string };
@@ -152,6 +164,23 @@ function run(): Record<string, unknown> {
     }
     case 'stat':
       return { ok: true, mtime: mtimeOf(todo) };
+    case 'config': {
+      // Stores the paths for KRunner and the widget (~/.config/todotxt-plasma/config.json)
+      const cfg = readConfig();
+      if (opts.todo !== undefined) cfg.todo = dec(opts.todo) ? shorten(expand(dec(opts.todo))) : undefined;
+      if (opts.archive !== undefined) cfg.archive = dec(opts.archive) ? shorten(expand(dec(opts.archive))) : undefined;
+      mkdirSync(path.dirname(CONFIG), { recursive: true });
+      writeFileSync(CONFIG, JSON.stringify(cfg, null, 2) + '\n');
+      return { ok: true, ...paths(), exists: existsSync(paths().todo) };
+    }
+    case 'init': {
+      // Creates an empty todo.txt (and its folder) if there is none yet
+      if (!existsSync(todo)) {
+        mkdirSync(path.dirname(todo), { recursive: true });
+        writeFileSync(todo, '');
+      }
+      return { ok: true, path: todo, label: `todo.txt bereit: ${shorten(todo)}` };
+    }
     case 'preview': {
       const line = naturalLine(dec(rest[0]));
       const due = /\bdue:(\d{4}-\d{2}-\d{2})\b/.exec(line)?.[1] ?? null;

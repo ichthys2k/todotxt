@@ -2,16 +2,37 @@
 
 Ein Widget für Kontrollleiste und Desktop sowie ein KRunner-Plugin für deine `todo.txt`. Beide nutzen den Parser und die Datumserkennung der Web-App und lassen sich vollständig per Tastatur bedienen.
 
-## Einrichten
+## Installieren
+
+**Aus dem Release** (für alle mit Plasma 6): `todotxt-plasma-<version>.plasmoid` und `install.sh` aus dem
+[GitHub-Release](https://github.com/ichthys2k/todotxt/releases) herunterladen, in denselben Ordner legen und
 
 ```bash
-node plasma/build.mjs --install      # Widget, todotxt-cli und KRunner installieren bzw. aktualisieren
+sh install.sh            # Widget installieren bzw. aktualisieren, KRunner einrichten
+sh install.sh --remove   # wieder entfernen
+```
+
+**Nur das Widget:** Die `.plasmoid`-Datei lässt sich auch über „Widgets hinzufügen → Neue Widgets herunterladen →
+Aus lokaler Datei installieren“ einspielen (bzw. aus dem KDE Store). KRunner richtet man dann im Widget unter
+**Einrichten → Allgemein → KRunner: Einrichten** ein.
+
+**Aus dem Repository:**
+
+```bash
+node plasma/build.mjs --install      # bauen, installieren bzw. aktualisieren, KRunner einrichten
 node plasma/build.mjs --uninstall    # alles wieder entfernen
 ```
 
-Voraussetzungen: Plasma 6, Node.js (für `todotxt-cli`), Python 3 mit `dbus-python` und `PyGObject` (für KRunner).
+Voraussetzungen: Plasma 6 und **Node.js**; für KRunner zusätzlich Python mit `dbus-python` und `PyGObject`
+(Arch: `nodejs python-dbus python-gobject`, Debian/Ubuntu: `nodejs python3-dbus python3-gi`).
 
-Danach: Rechtsklick auf die Kontrollleiste → **Widgets hinzufügen** → **Todo.txt**. Unter **Einrichten → Tastenkürzel** legst du ein Kürzel zum Öffnen fest (z. B. Meta+T), unter **Allgemein** die Pfade (Standard `~/sync/todotxt/todo.txt`, `archive.txt` daneben), die Startansicht, die Zahl am Symbol und den Befehl für „Volle App öffnen“.
+Danach: Rechtsklick auf die Kontrollleiste **oder den Desktop** → **Widgets hinzufügen** → **Todo.txt**. Beim ersten
+Öffnen fragt das Widget nach der todo.txt (Vorschlag `~/todo.txt`, eine vorhandene `~/sync/todotxt/todo.txt` wird
+automatisch genutzt). Unter **Einrichten → Tastenkürzel** legst du ein Kürzel zum Öffnen fest (z. B. Meta+T), unter
+**Allgemein** Pfade, Startansicht, die Zahl am Symbol und den Befehl für „Volle App öffnen“.
+
+**Auf dem Desktop** (statt in der Kontrollleiste) und groß genug gezogen zeigt das Widget die Übersicht direkt an –
+Liste, Ansichten und Eingabezeile –, ohne erst aufgeklappt zu werden.
 
 ## Widget
 
@@ -59,7 +80,8 @@ KRunner (Py)  ─┘
 ```
 
 - `cli/core.ts`: Ansichten, Gruppen, Datumsangaben, Zeilenänderungen auf Basis von `src/services/todoParser.ts` und `nlpParser.ts`.
-- `cli/cli.ts`: Befehle `list`, `stat`, `preview`, `add`, `done`, `priority`, `due`, `threshold`, `edit`, `delete`, `archive`, `undo`; Antworten als JSON, Textargumente URI-kodiert. Jede Änderung liest frisch, findet die Zeile über ihren Text, schreibt nur bei unveränderter Datei (sonst `conflict`), legt täglich `todo.txt.plasma.bak` an und merkt sich die letzten 30 Stände für Rückgängig (`~/.cache/todotxt-plasma/undo.json`).
+- `cli/cli.ts`: Befehle `list`, `stat`, `preview`, `config`, `init`, `add`, `done`, `priority`, `due`, `threshold`, `edit`, `delete`, `archive`, `undo`; Antworten als JSON, Textargumente URI-kodiert. Jede Änderung liest frisch, findet die Zeile über ihren Text, schreibt nur bei unveränderter Datei (sonst `conflict`), legt täglich `todo.txt.plasma.bak` an und merkt sich die letzten 30 Stände für Rückgängig (`~/.cache/todotxt-plasma/undo.json`).
 - `plasmoid/`: das Widget (`main.qml` Daten und Aufrufe, `FullRepresentation.qml` Liste und Tastatur, `TaskItem.qml`, `CompactRepresentation.qml`, Einstellungen). `plasmoid-core.ts` wird für Vorschau und Datumsvorschläge zu `contents/code/core.js` gebaut.
-- `krunner/`: D-Bus-Runner (`org.kde.krunner1`) mit Aktivierung über `~/.local/share/dbus-1/services`.
+- `krunner/`: D-Bus-Runner (`org.kde.krunner1`) und `setup.sh`, das ihn über `~/.local/share/dbus-1/services` aktiviert.
+- Das `.plasmoid`-Paket ist eigenständig: `contents/code/` enthält `todotxt-cli.mjs` (mit `todotxt-cli.sh`, das Node sucht) und `krunner/`.
 - Tests: `npm test` (`cli/cli.test.ts`).

@@ -24,8 +24,15 @@ PlasmoidItem {
     property string error: ""
     property string message: ""
     property bool loaded: false
+    property bool missingFile: false      // no todo.txt yet: the list shows the setup
+    property string filePath: ""
 
-    readonly property string cliPath: "\"$HOME/.local/share/todotxt-plasma/todotxt-cli\""
+    /** Shell path of a file inside this widget's package. */
+    function packageFile(rel) {
+        return decodeURIComponent(Qt.resolvedUrl(rel).toString().replace(/^file:\/\//, ""));
+    }
+    // todotxt-cli ships inside the widget; the wrapper finds node on the system
+    readonly property string cliPath: "sh '" + packageFile("../code/todotxt-cli.sh").replace(/'/g, "'\\''") + "'"
 
     switchWidth: Kirigami.Units.gridUnit * 18
     switchHeight: Kirigami.Units.gridUnit * 16
@@ -57,7 +64,7 @@ PlasmoidItem {
             } catch (e) {
                 result = null;
             }
-            if (!result) result = { ok: false, code: "no_cli", error: "Das Hilfsprogramm todotxt-cli fehlt. Einmal ausführen: node plasma/build.mjs --install" };
+            if (!result) result = { ok: false, code: "no_cli", error: "Das Hilfsprogramm des Widgets antwortet nicht. " + String(data["stderr"] || "").trim().slice(0, 200) };
             if (cb) cb(result);
         }
     }
@@ -88,7 +95,9 @@ PlasmoidItem {
                 error = r.error;
                 return;
             }
-            error = r.exists ? "" : "Keine todo.txt gefunden: " + r.path;
+            missingFile = !r.exists;
+            filePath = r.path;
+            error = "";
             tasks = r.tasks;
             counts = r.counts;
             projects = r.projects;
@@ -115,6 +124,15 @@ PlasmoidItem {
         });
     }
 
+    /** First start: use (and if needed create) a todo.txt; also stored for KRunner. */
+    function useFile(path, create) {
+        Plasmoid.configuration.todoPath = path;
+        cli(["config", "--todo", enc(path)], () => {
+            if (create) change(["init"]);
+            else reload();
+        });
+    }
+
     function openFullApp() {
         exec.connectSource(Plasmoid.configuration.openAppCommand + " # app " + (++seq));
     }
@@ -128,8 +146,17 @@ PlasmoidItem {
 
     Connections {
         target: Plasmoid.configuration
-        function onTodoPathChanged() { root.reload(); }
-        function onArchivePathChanged() { root.reload(); }
+        function onTodoPathChanged() { root.syncConfig(); }
+        function onArchivePathChanged() { root.syncConfig(); }
+    }
+
+    /** Keeps KRunner's paths (todotxt-cli config) in step with the widget's settings. */
+    function syncConfig() {
+        const a = ["config", "--todo", enc(Plasmoid.configuration.todoPath || ""), "--archive", enc(Plasmoid.configuration.archivePath || "")];
+        seq += 1;
+        const cmd = cliPath + " " + a.map(x => "'" + x + "'").join(" ") + " # " + seq;
+        pending[cmd] = () => reload();
+        exec.connectSource(cmd);
     }
 
     Component.onCompleted: reload()

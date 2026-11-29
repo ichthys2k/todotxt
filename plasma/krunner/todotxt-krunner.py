@@ -23,7 +23,8 @@ from gi.repository import GLib
 SERVICE = "de.lipponer.todotxt.krunner"
 PATH = "/krunner"
 IFACE = "org.kde.krunner1"
-CLI = os.path.expanduser("~/.local/share/todotxt-plasma/todotxt-cli")
+# The bundled todotxt-cli next to this file (widget package: contents/code/)
+CLI_SH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "todotxt-cli.sh")
 OPEN_APP = "gtk-launch todotxtwebapp || xdg-open https://lipponer.de/2do/"
 KEYWORD = "todo"
 EXACT, HELPER, INFO = 100, 70, 50
@@ -40,7 +41,7 @@ def enc(s):
 
 def cli(*args):
     try:
-        out = subprocess.run([CLI, *args], capture_output=True, text=True, timeout=8).stdout
+        out = subprocess.run(["sh", CLI_SH, *args], capture_output=True, text=True, timeout=8).stdout
         return json.loads(out.strip() or "null") or {"ok": False, "error": "keine Antwort"}
     except Exception as e:  # noqa: BLE001 - shown to the user
         return {"ok": False, "error": f"todotxt-cli nicht verfügbar ({e})"}

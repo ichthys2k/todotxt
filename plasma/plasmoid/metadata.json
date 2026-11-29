@@ -7,14 +7,15 @@
             }
         ],
         "Category": "Utilities",
-        "Description": "Deine todo.txt in der Kontrollleiste: Ansichten, Suche, Eingabe mit Datumserkennung, alles per Tastatur",
-        "Description[de]": "Deine todo.txt in der Kontrollleiste: Ansichten, Suche, Eingabe mit Datumserkennung, alles per Tastatur",
+        "Description": "Your todo.txt in the panel and on the desktop: views, search, quick entry with natural dates (German), fully keyboard-driven",
+        "Description[de]": "Deine todo.txt in der Kontrollleiste und auf dem Desktop: Ansichten, Suche, Eingabe mit Datumserkennung, alles per Tastatur",
         "Icon": "view-task",
         "Id": "de.lipponer.todotxt",
         "License": "MIT",
         "Name": "Todo.txt",
-        "Version": "0.1.0",
-        "Website": "https://github.com/ichthys2k/todotxt"
+        "Version": "1.0.0",
+        "Website": "https://github.com/ichthys2k/todotxt",
+        "Name[de]": "Todo.txt"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }
