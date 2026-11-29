@@ -1,0 +1,18 @@
+[Desktop Entry]
+Name=Todo.txt
+Comment=Aufgaben in die todo.txt eintragen, finden und abhaken
+X-KDE-ServiceTypes=Plasma/Runner
+Type=Service
+Icon=view-task
+X-KDE-PluginInfo-Author=ichthys2k
+X-KDE-PluginInfo-Name=de.lipponer.todotxt
+X-KDE-PluginInfo-Version=0.1
+X-KDE-PluginInfo-License=MIT
+X-KDE-PluginInfo-EnabledByDefault=true
+X-Plasma-API=DBus
+X-Plasma-DBusRunner-Service=de.lipponer.todotxt.krunner
+X-Plasma-DBusRunner-Path=/krunner
+X-Plasma-Request-Actions-Once=true
+X-Plasma-Runner-Match-Regex=^todo( |$)
+X-Plasma-Runner-Syntaxes=todo :q:;todo heute;todo +:q:
+X-Plasma-Runner-Syntax-Descriptions=Trägt :q: als Aufgabe ein („morgen“, „freitag“ … werden zu due:) und zeigt passende Aufgaben;Zeigt heute fällige und überfällige Aufgaben;Zeigt die offenen Aufgaben eines Projekts

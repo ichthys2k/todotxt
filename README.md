@@ -1,6 +1,6 @@
 # Todo.txt
 
-Eine elegante, moderne und serverlose App zur Verwaltung von Aufgaben im standardmäßigen `todo.txt`-Format. Sie läuft im Browser, als Android- und Desktop-App und eingebettet in Obsidian, Chrome/Edge und Claude. Überall wird dieselbe `todo.txt` gelesen und geschrieben.
+Eine elegante, moderne und serverlose App zur Verwaltung von Aufgaben im standardmäßigen `todo.txt`-Format. Sie läuft im Browser, als Android- und Desktop-App, eingebettet in Obsidian, Chrome/Edge und Claude sowie als KDE-Plasma-Widget. Überall wird dieselbe `todo.txt` gelesen und geschrieben.
 
 🌐 **Direkt im Browser nutzen (Web-App):** [https://lipponer.de/2do/](https://lipponer.de/2do/)
 
@@ -40,6 +40,7 @@ Die native Android-App arbeitet offline und speichert die Aufgaben auf dem Gerä
 | --- | --- | --- |
 | **Obsidian-Plugin** | Rechte Seitenleiste mit der vollen App, automatisch gefiltert auf das Projekt der geöffneten Notiz (Frontmatter `Kontext/Kurs` bzw. erstes Tag einer Projektdatei); volle App im eigenen Tab; übernimmt Farben und Hell/Dunkel des Obsidian-Themes. Desktop und Handy. | [`obsidian/README.md`](obsidian/README.md) |
 | **Browser-Erweiterung** (Chrome, Edge, Chromium, Brave) | Volle App in der Seitenleiste; Rechtsklick „Als Aufgabe speichern“; Adressleiste `todo …`; Zahl der fälligen Aufgaben am Symbol. Dateizugriff über ein kleines Hilfsprogramm (Native Messaging). | [`browser/README.md`](browser/README.md) |
+| **KDE Plasma 6** | Widget für Kontrollleiste und Desktop (Zahl der fälligen Aufgaben, Ansichten, Suche, Eingabe mit Datumserkennung und Vorschlägen, alles per Tastatur) und KRunner-Plugin (`todo …` mit Alt+Leertaste). | [`plasma/README.md`](plasma/README.md) |
 | **Claude-Artefakt** | Volle App als Artefakt in Claude; speichert wahlweise privat in Claude, in einer `todo.txt` in Google Drive, nur im Browser oder (für den Besitzer) in der lokalen Datei über einen lokalen MCP-Server. | [`artifact/README.md`](artifact/README.md) |
 
 Alle Integrationen nutzen denselben App-Code. Sie stellen der App eine Electron-kompatible Datei-Schnittstelle (`window.electronAPI`) bereit, sodass sie überall ihren erprobten Dateimodus verwendet (siehe [`src/utils/hostEnv.ts`](src/utils/hostEnv.ts)).
@@ -114,6 +115,9 @@ node obsidian/build.mjs --deploy <Pfad-zum-Vault> [<weiterer-Vault> …]
 node browser/build.mjs --install
 # Hilfsprogramm für den Dateizugriff einmal je Rechner registrieren
 node browser/native/install.mjs
+
+# KDE-Plasma-Widget, todotxt-cli und KRunner bauen und installieren
+node plasma/build.mjs --install
 
 # Claude-Artefakt bauen: dist-artifact/todotxt-desktop.html (persönlich) und todotxt-public.html (zum Teilen)
 npm run artifact:build

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="todoPath" type="String">
+      <label>Pfad zur todo.txt (leer: ~/sync/todotxt/todo.txt)</label>
+      <default></default>
+    </entry>
+    <entry name="archivePath" type="String">
+      <label>Pfad zur archive.txt (leer: neben der todo.txt)</label>
+      <default></default>
+    </entry>
+    <entry name="startView" type="String">
+      <label>Ansicht beim Öffnen</label>
+      <default>heute</default>
+    </entry>
+    <entry name="badgeMode" type="String">
+      <label>Zahl am Symbol: today (heute fällig + überfällig), overdue (nur überfällig), none</label>
+      <default>today</default>
+    </entry>
+    <entry name="openAppCommand" type="String">
+      <label>Befehl für „Volle App öffnen“</label>
+      <default>gtk-launch todotxtwebapp || xdg-open https://lipponer.de/2do/</default>
+    </entry>
+  </group>
+</kcfg>

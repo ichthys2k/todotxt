@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ichthys2k"
+            }
+        ],
+        "Category": "Utilities",
+        "Description": "Deine todo.txt in der Kontrollleiste: Ansichten, Suche, Eingabe mit Datumserkennung, alles per Tastatur",
+        "Description[de]": "Deine todo.txt in der Kontrollleiste: Ansichten, Suche, Eingabe mit Datumserkennung, alles per Tastatur",
+        "Icon": "view-task",
+        "Id": "de.lipponer.todotxt",
+        "License": "MIT",
+        "Name": "Todo.txt",
+        "Version": "0.1.0",
+        "Website": "https://github.com/ichthys2k/todotxt"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
