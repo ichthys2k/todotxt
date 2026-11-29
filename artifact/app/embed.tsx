@@ -151,7 +151,9 @@ const errText = (e: any): string => {
   const code = e?.code || '';
   if (code === 'server_not_connected') return 'Nicht erreichbar: Der Dienst ist für dich in dieser Ansicht nicht verbunden.';
   if (code === 'needs_reauth') return 'Bitte verbinde Google Drive in den claude.ai-Einstellungen unter „Connectors“ neu.';
-  if (code === 'not_in_manifest' || code === 'approval_required' || code === 'cancelled') return 'Der Zugriff wurde nicht erlaubt.';
+  if (code === 'approval_required') return 'Der Zugriff wurde nicht erlaubt (approval_required): Die Rückfrage der Claude-App wurde abgelehnt oder nicht angezeigt. Klicke erneut auf „Öffnen“ und bestätige die Rückfrage, oder erlaube den Zugriff unter „Berechtigungen öffnen“.';
+  if (code === 'not_in_manifest') return 'Der Zugriff ist für dieses Artefakt ausgeschaltet (not_in_manifest). Erlaube ihn unter „Berechtigungen öffnen“.';
+  if (code === 'cancelled') return 'Der Zugriff wurde in der Claude-App abgelehnt (cancelled). Klicke erneut auf „Öffnen“ und bestätige die Rückfrage.';
   if (code === 'invalid_argument') return 'Du darfst in diesem Artefakt nichts speichern. Nutze „Nur in diesem Browser“.';
   return String(e?.message || e);
 };
@@ -269,6 +271,13 @@ const Chooser = ({ env }: { env: Env }) => {
         <p className="text-sm text-slate-600 dark:text-slate-400">Aufgaben im todo.txt-Format. Wähle, wo sie gespeichert werden.</p>
       </div>
       {note && <p className="text-sm text-red-600 dark:text-red-400">{note}</p>}
+      {note && /approval_required|not_in_manifest|cancelled/.test(note) && (
+        <div>
+          <Btn onClick={() => void capability('permissions').then((p) => p?.manage?.()).catch(() => setNote('Das Berechtigungsfenster ließ sich nicht öffnen. Nutze das Menü „Berechtigungen“ des Artefakts.'))}>
+            Berechtigungen öffnen
+          </Btn>
+        </div>
+      )}
 
       {env.isOwner && (env.mcp || env.desktopFs) && (
         <Card title="Lokale todo.txt" text={<>Deine Datei <code>~/sync/todotxt/todo.txt</code> über den lokalen todo.txt-Server. Nur für dich als Besitzer dieses Artefakts, in der Claude-Desktop-App.</>}>
