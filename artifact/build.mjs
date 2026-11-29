@@ -1,4 +1,4 @@
-// Builds the full web app as one Claude artifact page: dist-artifact/todotxt-desktop.html
+// Builds the full web app as Claude artifact pages: dist-artifact/todotxt-desktop.html (personal)\n// and dist-artifact/todotxt-public.html (no personal names, for sharing)
 //
 // The artifact host wraps the page in its own <html>/<head>/<body>, so the output
 // holds only the page content: title, the desktop-app manifest tag, styles, the
@@ -60,16 +60,29 @@ for (const name of ['favicon.png', 'apple-touch-icon.png']) {
 }
 const css = asset(cssHref[0]).replace(/<\/style/gi, '<\\/style');
 
-const page = `<title>Todo.txt Desktop</title>
+const pageFor = (title, script) => `<title>${title}</title>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <style>html, body { margin: 0; } body { background: #020617; } html.light body { background: #f8fafc; }</style>
 <style>${css}</style>
 ${themeScript}
 <div id="root"></div>
-<script type="module">${js}</script>
+<script type="module">${script}</script>
 `;
 
+// Personal version (the owner's artifact "Todo.txt Desktop")
 const outFile = path.join(outDir, 'todotxt-desktop.html');
-fs.writeFileSync(outFile, page);
+fs.writeFileSync(outFile, pageFor('Todo.txt Desktop', js));
+
+// Public version: no personal names in the app's defaults
+// ("Mir zugewiesen" and the input hint use who:me, the family view has no preset names)
+let pub = js
+  .split('[`cornelius`,`diana`,`desiree`,`joel`,`elijah`,`jonas`]').join('[]')
+  .split('includes(`cornelius`)').join('includes(`me`)')
+  .split('who:cornelius').join('who:me');
+const left = pub.match(/cornelius|diana|desiree|elijah|jonas/gi);
+if (left) throw new Error('public build still holds personal names: ' + [...new Set(left)].join(', '));
+const publicFile = path.join(outDir, 'todotxt-public.html');
+fs.writeFileSync(publicFile, pageFor('Todo.txt', pub));
+
 fs.rmSync(tmp, { recursive: true, force: true });
-console.log(`Artefakt gebaut: ${outFile} (${(fs.statSync(outFile).size / 1024).toFixed(0)} KB)`);
+for (const f of [outFile, publicFile]) console.log(`Artefakt gebaut: ${f} (${(fs.statSync(f).size / 1024).toFixed(0)} KB)`);

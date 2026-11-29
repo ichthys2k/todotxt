@@ -11,7 +11,22 @@ Dateizugriff wie im Electron-Build über ein kompatibles `electronAPI` (`app/mcp
 - **Desktop-App:** ist das Artefakt als App mit Vollzugriff installiert (macOS/Windows), liest es
   `~/sync/todotxt/` direkt.
 
+Auf einer Startseite wählt man den Speicherort (gemerkt je Browser, „wechseln“ oben rechts):
+- **Lokale todo.txt** (nur der Besitzer): MCP-Server `host:todotxt` bzw. die installierte Desktop-App.
+- **In Claude speichern** (`app/storages.ts`, `db`): privat je Person unter `data/users/<id>/todo.txt` und
+  `archive.txt`, große Dateien in Teilen. Schreiben dürfen nur der Besitzer, eingeladene Bearbeiter und
+  Mitglieder seiner Organisation, nicht Besucher über einen öffentlichen Link.
+- **Google Drive** (Connector „Google Drive“): Der Connector kann keine Inhalte überschreiben. Jedes
+  Speichern legt die `todo.txt` neu im selben Ordner an und verschiebt die vorige in den Drive-Papierkorb.
+  Andere Geräte folgen der jeweils neuesten Datei im Ordner.
+- **Nur in diesem Browser** (`localStorage`), mit Import einer todo.txt.
+
+`build.mjs` erzeugt zwei Seiten: `todotxt-desktop.html` (persönlich) und `todotxt-public.html` (ohne
+persönliche Namen, `who:me`, ohne lokalen Server).
+
 Exporte der App (`<a download>`) laufen über die `downloads`-Fähigkeit des Artefakts.
 
-Veröffentlichen mit den Fähigkeiten
-`{ desktop: {}, downloads: true, mcp: { servers: [{ server: "host:todotxt", tools: ["read_todo", "stat_todo", "write_todo"] }] } }`.
+Veröffentlichen mit den Fähigkeiten `user`, `downloads`, `db` (Regeln: Wurzel `write: owner`,
+`data/users/{self}` `write: interact`), `mcp` mit „Google Drive“ (`search_files`, `get_file_metadata`,
+`download_file_content`, `create_file`, `trash_file`) und für die persönliche Fassung zusätzlich
+`desktop` und `host:todotxt` (`read_todo`, `stat_todo`, `write_todo`).
