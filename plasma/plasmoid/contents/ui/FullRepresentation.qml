@@ -53,7 +53,20 @@ PlasmaExtras.Representation {
 
     readonly property var groupOrder: ["überfällig", "heute", "morgen", "diese Woche", "später", "ohne Datum"]
 
+    // Completed tasks stay in the views they belonged to (struck through, group "erledigt") until archived
     function inView(t, v) {
+        if (t.done && t.was && v !== "erledigt") {
+            const w = t.was;
+            switch (v) {
+            case "heute": return w.today;
+            case "woche": return w.week;
+            case "ueberfaellig": return w.overdue;
+            case "wichtig": return !w.later && ["A", "B", "C"].indexOf(w.pri || "") >= 0;
+            case "wiedervorlage": return w.later;
+            case "ohneprojekt": return t.projects.length === 0;
+            default: return true;
+            }
+        }
         switch (v) {
         case "heute": return t.today;
         case "woche": return t.week;
@@ -68,7 +81,7 @@ PlasmaExtras.Representation {
 
     function viewCount(v) {
         let n = 0;
-        for (const t of root.tasks) if (inView(t, v)) n++;
+        for (const t of root.tasks) if ((v === "erledigt" || !t.done) && inView(t, v)) n++;
         return n;
     }
 
@@ -85,7 +98,9 @@ PlasmaExtras.Representation {
             shown.sort((a, b) => String(b.doneDate || "").localeCompare(String(a.doneDate || "")));
         } else {
             shown.sort((a, b) =>
-                groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group)
+                (a.done ? 1 : 0) - (b.done ? 1 : 0)
+                || (a.done && b.done ? String(b.doneDate || "").localeCompare(String(a.doneDate || "")) : 0)
+                || groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group)
                 || String(a.due || "9999").localeCompare(String(b.due || "9999"))
                 || String(a.pri || "~").localeCompare(String(b.pri || "~"))
                 || a.idx - b.idx);
@@ -93,7 +108,7 @@ PlasmaExtras.Representation {
         const gc = {};
         taskModel.clear();
         for (const t of shown) {
-            const section = view === "erledigt" ? "erledigt" : t.group;
+            const section = view === "erledigt" || t.done ? "erledigt" : t.group;
             gc[section] = (gc[section] || 0) + 1;
             taskModel.append({
                 line: t.line, idx: t.idx, done: t.done, pri: t.pri || "", text: t.text,
