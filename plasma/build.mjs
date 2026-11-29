@@ -79,6 +79,19 @@ fs.copyFileSync(path.join(out, 'todotxt-cli.mjs'), path.join(pkg, 'contents/code
 fs.cpSync(path.join(root, 'plasma/krunner'), path.join(pkg, 'contents/code/krunner'), { recursive: true });
 fs.rmSync(path.join(pkg, 'contents/code/krunner/__pycache__'), { recursive: true, force: true });
 
+// The web app's icons (lucide, ISC licence) as SVG files: black strokes, tinted in QML (Kirigami.Icon isMask)
+const ICONS = ['sun', 'calendar', 'alarm-clock', 'star', 'file-text', 'clock', 'inbox', 'circle-check', 'layers', 'tags', 'tag', 'folder'];
+const iconDir = path.join(pkg, 'contents/icons');
+fs.mkdirSync(iconDir, { recursive: true });
+for (const name of ICONS) {
+  const src = fs.readFileSync(path.join(root, 'node_modules/lucide-react/dist/esm/icons', name + '.mjs'), 'utf8');
+  const nodes = new Function('return ' + /const __iconNode = (\[[\s\S]*?\]);/.exec(src)[1])();
+  const body = nodes.map(([tag, attrs]) =>
+    `<${tag} ${Object.entries(attrs).filter(([k]) => k !== 'key').map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('');
+  fs.writeFileSync(path.join(iconDir, name + '.svg'),
+    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>\n`);
+}
+
 // 4) release files: .plasmoid (a zip of the package, for the KDE Store and kpackagetool6) and install.sh
 const meta = JSON.parse(fs.readFileSync(path.join(pkg, 'metadata.json'), 'utf8'));
 const version = meta.KPlugin.Version;

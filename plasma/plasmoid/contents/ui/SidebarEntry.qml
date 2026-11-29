@@ -10,6 +10,8 @@ PlasmaComponents3.ItemDelegate {
     property string label
     property int count: 0
     property bool active: false
+    property url iconSource
+    property color iconColor: Kirigami.Theme.textColor
     signal picked()
 
     Layout.fillWidth: true
@@ -18,6 +20,14 @@ PlasmaComponents3.ItemDelegate {
     onClicked: entry.picked()
 
     contentItem: RowLayout {
+        Kirigami.Icon {
+            source: entry.iconSource
+            isMask: true
+            color: entry.iconColor
+            implicitWidth: Kirigami.Units.iconSizes.small
+            implicitHeight: Kirigami.Units.iconSizes.small
+            visible: entry.iconSource.toString() !== ""
+        }
         PlasmaComponents3.Label {
             Layout.fillWidth: true
             text: entry.label
