@@ -35,6 +35,8 @@ export type Task = {
   today: boolean;
   week: boolean;
   later: boolean;
+  /** h:1, hidden by todo.txt convention */
+  hidden: boolean;
   /** For completed tasks: the views they belonged to while open (they stay visible there until archived). */
   was?: { today: boolean; week: boolean; overdue: boolean; later: boolean; pri: string | null };
 };
@@ -84,10 +86,11 @@ export function toTask(line: string, idx: number, today = getTodayDate()): Task 
     doneDate: p.completionDate,
     group: groupOf(due, today),
     dueLabel: open ? dueLabel(due, today) : '',
-    overdue: open && !!due && due < today,
+    overdue: open && !later && !!due && due < today,
     today: open && !later && ((!!due && due <= today) || p.priority === 'A'),
     week: open && !later && !!due && due <= addDays(7, parseIso(today) ?? new Date()),
     later: open && later,
+    hidden: /(^|\s)h:1(\s|$)/.test(line),
     ...(open ? {} : {
       was: {
         today: !later && ((!!due && due <= today) || p.priority === 'A'),
@@ -103,36 +106,38 @@ export function toTask(line: string, idx: number, today = getTodayDate()): Task 
 export const tasksOf = (lines: string[], today = getTodayDate()) =>
   lines.map((line, idx) => ({ line, idx })).filter((x) => x.line.trim()).map((x) => toTask(x.line, x.idx, today));
 
+/** Hidden (h:1) and not-yet-due (t: in the future) tasks only show up in "alle" / "wiedervorlage". */
 export function inView(t: Task, view: View): boolean {
+  if (t.hidden && view !== 'alle') return false;
   switch (view) {
     case 'heute': return t.today;
     case 'woche': return t.week;
     case 'ueberfaellig': return t.overdue;
     case 'wichtig': return !t.done && !t.later && ['A', 'B', 'C'].includes(t.pri ?? '');
     case 'wiedervorlage': return t.later;
-    case 'ohneprojekt': return !t.done && t.projects.length === 0;
+    case 'ohneprojekt': return !t.done && !t.later && t.projects.length === 0;
     case 'erledigt': return t.done;
     case 'alle': return true;
-    default: return !t.done;
+    default: return !t.done && !t.later;
   }
 }
 
 export function counts(tasks: Task[]) {
-  const open = tasks.filter((t) => !t.done);
+  const open = tasks.filter((t) => !t.done && !t.hidden);
   return {
-    open: open.length,
+    open: open.filter((t) => !t.later).length,
     today: open.filter((t) => t.today).length,
     dueToday: open.filter((t) => t.due && t.due <= getTodayDate() && !t.later).length,
     overdue: open.filter((t) => t.overdue).length,
     week: open.filter((t) => t.week).length,
-    done: tasks.length - open.length,
+    done: tasks.filter((t) => t.done).length,
   };
 }
 
 export function facets(tasks: Task[]) {
   const count = (key: 'projects' | 'contexts') => {
     const m = new Map<string, number>();
-    for (const t of tasks) if (!t.done) for (const k of t[key]) m.set(k, (m.get(k) ?? 0) + 1);
+    for (const t of tasks) if (!t.done && !t.hidden && !t.later) for (const k of t[key]) m.set(k, (m.get(k) ?? 0) + 1);
     return [...m].sort((a, b) => a[0].localeCompare(b[0], 'de')).map(([name, n]) => ({ name, count: n }));
   };
   const who = new Set<string>();

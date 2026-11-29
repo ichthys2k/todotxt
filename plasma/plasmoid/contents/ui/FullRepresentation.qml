@@ -53,8 +53,16 @@ PlasmaExtras.Representation {
 
     readonly property var groupOrder: ["überfällig", "heute", "morgen", "diese Woche", "später", "ohne Datum"]
 
+    // Hidden (h:1) and not-yet-due (t: in the future) tasks only show in "Später", unless shown in the settings
+    readonly property bool showHidden: Plasmoid.configuration.showHidden
+    onShowHiddenChanged: rebuild()
+
     // Completed tasks stay in the views they belonged to (struck through, group "erledigt") until archived
     function inView(t, v) {
+        if (!showHidden) {
+            const later = t.done ? !!(t.was && t.was.later) : t.later;
+            if (t.hidden || (later && v !== "wiedervorlage" && v !== "erledigt")) return false;
+        }
         if (t.done && t.was && v !== "erledigt") {
             const w = t.was;
             switch (v) {

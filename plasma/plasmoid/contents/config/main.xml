@@ -20,6 +20,10 @@
       <label>Zahl am Symbol: today (heute fällig + überfällig), overdue (nur überfällig), none</label>
       <default>today</default>
     </entry>
+    <entry name="showHidden" type="Bool">
+      <label>Zurückgestellte (t: in der Zukunft) und versteckte (h:1) Aufgaben in allen Ansichten zeigen</label>
+      <default>false</default>
+    </entry>
     <entry name="openAppCommand" type="String">
       <label>Befehl für „Volle App öffnen“</label>
       <default>gtk-launch todotxtwebapp || xdg-open https://lipponer.de/2do/</default>

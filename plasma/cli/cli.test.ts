@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, utimesSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { addDays, completeLines, naturalLine, setPriority, setTag, toTask, iso } from './core';
+import { addDays, completeLines, facets, inView, naturalLine, setPriority, setTag, toTask, iso } from './core';
 
 const TODAY = iso(new Date());
 const enc = (s: string) => encodeURIComponent(s).replace(/'/g, '%27');
@@ -34,7 +34,13 @@ describe('core', () => {
     const t = toTask(`(A) Eins +p @c due:${addDays(-1)} t:2020-01-01`, 0);
     expect(t.overdue && t.today && t.week && !t.later).toBe(true);
     expect(t.text).toBe('(A) Eins +p @c'.replace('(A) ', ''));
-    expect(toTask(`Später t:${addDays(5)}`, 1).later).toBe(true);
+    const later = toTask(`Später due:${addDays(-1)} t:${addDays(5)}`, 1);
+    expect(later.later && !later.overdue).toBe(true);
+    expect(inView(later, 'offen') || inView(later, 'ueberfaellig')).toBe(false);
+    expect(inView(later, 'wiedervorlage')).toBe(true);
+    const hidden = toTask('Versteckt h:1 +p', 2);
+    expect(hidden.hidden && !inView(hidden, 'offen') && inView(hidden, 'alle')).toBe(true);
+    expect(facets([hidden]).projects).toEqual([]);
   });
 });
 
