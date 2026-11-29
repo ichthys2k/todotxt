@@ -35,6 +35,8 @@ export type Task = {
   today: boolean;
   week: boolean;
   later: boolean;
+  /** For completed tasks: the views they belonged to while open (they stay visible there until archived). */
+  was?: { today: boolean; week: boolean; overdue: boolean; later: boolean; pri: string | null };
 };
 
 export function dueLabel(due: string | null, today = getTodayDate()): string {
@@ -86,6 +88,15 @@ export function toTask(line: string, idx: number, today = getTodayDate()): Task 
     today: open && !later && ((!!due && due <= today) || p.priority === 'A'),
     week: open && !later && !!due && due <= addDays(7, parseIso(today) ?? new Date()),
     later: open && later,
+    ...(open ? {} : {
+      was: {
+        today: !later && ((!!due && due <= today) || p.priority === 'A'),
+        week: !later && !!due && due <= addDays(7, parseIso(today) ?? new Date()),
+        overdue: !!due && due < today,
+        later,
+        pri: p.priority,
+      },
+    }),
   };
 }
 

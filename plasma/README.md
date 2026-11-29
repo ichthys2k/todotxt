@@ -39,7 +39,7 @@ Liste, Ansichten und Eingabezeile –, ohne erst aufgeklappt zu werden.
 - **Symbol** mit Zahl (heute fällig + überfällig, rot bei Überfälligem); Mittelklick öffnet die volle App.
 - **Eine Eingabezeile für alles:** Tippen filtert, **Enter** trägt ein. „morgen“, „freitag“, „in 3 tagen“, „am 5.12.“, „wochenende“ … werden zu `due:`; eine Vorschau zeigt die Zeile vor dem Eintragen.
 - **Vorschläge** nach `+`, `@`, `who:`, `due:`, `t:` (aus deiner Datei bzw. Datumswörter), **↑/↓**, **Tab/Enter**.
-- **Ansichten 1–8:** Heute · Woche · Überfällig · Wichtig · Alle · Später (`t:`) · Ohne Projekt · Erledigt, gruppiert nach Fälligkeit. Beim Öffnen zeigt das Widget **alle offenen Aufgaben** (einstellbar).
+- **Ansichten 1–8:** Heute · Woche · Überfällig · Wichtig · Alle · Später (`t:`) · Ohne Projekt · Erledigt, gruppiert nach Fälligkeit. Beim Öffnen zeigt das Widget **alle offenen Aufgaben** (einstellbar). Abgehakte Aufgaben bleiben **durchgestrichen** in ihrer Ansicht stehen (Gruppe „erledigt“ am Ende), bis du sie mit Strg+Umschalt+A archivierst.
 - **Seitenleiste**, sobald das Widget breit genug ist (etwa auf dem Desktop): Ansichten, Kontexte und Projekte mit Anzahl zum Anklicken Symbole und Farben wie in der Web-App (lucide, ISC-Lizenz; beim Bauen nach `contents/icons/` erzeugt).
 
 | Taste | Wirkung |
