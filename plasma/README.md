@@ -48,7 +48,7 @@ Liste, Ansichten und Eingabezeile –, ohne erst aufgeklappt zu werden.
 | **↑/↓ j/k Pos1/Ende Bild↑/↓** | bewegen |
 | **Leertaste / X** | erledigt bzw. wieder offen (mit `rec:`-Folgeaufgabe) |
 | **A B C / 0** | Priorität setzen / entfernen |
-| **E / F2** | Zeile bearbeiten |
+| **E / F2** oder **Klick** auf die Aufgabe | Zeile bearbeiten (Enter speichert, Esc bricht ab) |
 | **D / T** | Fälligkeit / Wiedervorlage: tippen (natürliche Angaben) oder **Alt+1…4** (heute, morgen, +1 Woche, entfernen) |
 | **Entf** | löschen (bestätigen mit Entf/Enter) |
 | **+ / @** | nach Projekt / Kontext filtern |

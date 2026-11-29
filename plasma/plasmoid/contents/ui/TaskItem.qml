@@ -23,6 +23,7 @@ Item {
 
     signal toggle()
     signal select()
+    signal edit()
     signal cyclePriority()
 
     readonly property string meta: [
@@ -34,11 +35,15 @@ Item {
 
     implicitHeight: row.implicitHeight + Kirigami.Units.smallSpacing * 2
 
+    // A click opens the line for editing in the input field (like E); the check box toggles
     MouseArea {
         anchors.fill: parent
-        onClicked: item.select()
-        onDoubleClicked: item.toggle()
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: { item.select(); item.edit(); }
     }
+    PlasmaComponents3.ToolTip { visible: hover.hovered && !item.current; text: "Klicken zum Bearbeiten"; delay: 1000 }
+    HoverHandler { id: hover }
 
     RowLayout {
         id: row
