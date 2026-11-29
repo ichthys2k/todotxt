@@ -22,11 +22,12 @@ Auf einer Startseite wählt man den Speicherort (gemerkt je Browser, „wechseln
 - **Nur in diesem Browser** (`localStorage`), mit Import einer todo.txt.
 
 `build.mjs` erzeugt zwei Seiten: `todotxt-desktop.html` (persönlich) und `todotxt-public.html` (ohne
-persönliche Namen, `who:me`, ohne lokalen Server).
+persönliche Namen, `who:me`). Beide deklarieren `host:todotxt`; die Karte „Lokale todo.txt“ sehen
+nur Besitzer, und lokale Server antworten ohnehin nur dem Besitzer in seiner Claude-Desktop-App.
 
 Exporte der App (`<a download>`) laufen über die `downloads`-Fähigkeit des Artefakts.
 
 Veröffentlichen mit den Fähigkeiten `user`, `downloads`, `db` (Regeln: Wurzel `write: owner`,
 `data/users/{self}` `write: interact`), `mcp` mit „Google Drive“ (`search_files`, `get_file_metadata`,
-`download_file_content`, `create_file`, `trash_file`) und für die persönliche Fassung zusätzlich
-`desktop` und `host:todotxt` (`read_todo`, `stat_todo`, `write_todo`).
+`download_file_content`, `create_file`, `trash_file`) und `host:todotxt` (`read_todo`, `stat_todo`,
+`write_todo`); die persönliche Fassung zusätzlich `desktop`.
