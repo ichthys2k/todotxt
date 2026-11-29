@@ -15,7 +15,11 @@ export const MCP_SERVER = 'host:todotxt';
 type Listener = (type: 'todo' | 'archive') => void;
 
 export interface FileBackend {
-  name: 'mcp' | 'desktop';
+  name: 'mcp' | 'desktop' | 'db' | 'drive' | 'browser';
+  /** How often to look for changes made elsewhere (default 3 s). */
+  pollMs?: number;
+  /** A missing todo.txt is an empty list (new storages) instead of an error. */
+  missingIsEmpty?: boolean;
   read(file: string): Promise<{ content: string; mtimeMs: number } | null>;
   stat(file: string): Promise<number | null>;
   write(file: string, content: string, expectedMtimeMs?: number): Promise<number>;
@@ -101,7 +105,7 @@ export const createElectronApi = (backend: FileBackend) => {
     readFile: async (file: string) => {
       const r = await backend.read(file);
       if (!r) {
-        if (file === paths.archive) { mtimes[file] = 0; return ''; } // no archive yet
+        if (file === paths.archive || backend.missingIsEmpty) { mtimes[file] = 0; return ''; } // nothing stored yet
         throw new Error('todo.txt nicht gefunden (~/sync/todotxt/todo.txt)');
       }
       mtimes[file] = r.mtimeMs;
@@ -121,7 +125,7 @@ export const createElectronApi = (backend: FileBackend) => {
     setPaths: async () => { /* fixed: ~/sync/todotxt/ */ },
     onFileChanged: (cb: Listener) => {
       listeners.add(cb);
-      if (!polling) polling = setInterval(poll, 3000);
+      if (!polling) polling = setInterval(poll, backend.pollMs ?? 3000);
       return () => {
         listeners.delete(cb);
         if (!listeners.size && polling) { clearInterval(polling); polling = null; }
