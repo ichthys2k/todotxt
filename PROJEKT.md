@@ -2,7 +2,7 @@
 project: todotxtwebapp
 type: productivity-app
 status: active
-primary_purpose: "Aufgaben im standardisierten todo.txt-Format auf Web, PWA, Android und Desktop verwalten und je nach Plattform lokal oder über einen Cloud-Provider speichern"
+primary_purpose: "Aufgaben im standardisierten todo.txt-Format auf Web, PWA, Android, Desktop sowie eingebettet in Obsidian, Chrome/Edge und Claude verwalten und je nach Plattform lokal oder über einen Cloud-Provider speichern"
 languages:
   - typescript
   - javascript
@@ -17,6 +17,10 @@ entry_points:
   - src/services/storageService.ts
   - electron.cjs
   - capacitor.config.ts
+  - src/utils/hostEnv.ts
+  - obsidian/plugin/main.ts
+  - browser/background.ts
+  - artifact/app/embed.tsx
 ---
 
 # Todo.txt – Projektübersicht
@@ -34,6 +38,8 @@ Die drei kanonischen Dateien sind:
 ## Verwendungszweck und Zielgruppe
 
 Die App richtet sich an Nutzerinnen und Nutzer, die Aufgaben in einem portablen, textbasierten Format behalten und mit mehreren Geräten oder Oberflächen arbeiten möchten. Lokaler Dateizugriff ist der Standard; OneDrive, Google Drive, WebDAV und Git sind optionale Synchronisationswege. Die Desktop- und Android-Builds ergänzen die Weboberfläche um native Dateizugriffs- und Bedienungsmöglichkeiten.
+
+Zusätzlich läuft dieselbe App eingebettet in drei Umgebungen: als Obsidian-Plugin, als Browser-Erweiterung für Chrome/Edge und als Claude-Artefakt (siehe „Integrationen“).
 
 Die Anwendung ist als Einzelplatz-App bzw. dateibasierte App angelegt. Ein zentraler Aufgaben-Backend-Server ist nicht Bestandteil des Projekts.
 
@@ -70,6 +76,16 @@ Die Anwendung ist als Einzelplatz-App bzw. dateibasierte App angelegt. Ein zentr
 - Die Desktop-Dateipfade werden in einer anwendungsinternen Konfiguration gespeichert; Änderungen an `todo.txt` und `archive.txt` können über Dateiwatcher an beide Fenster gemeldet werden.
 - Windows- und Linux-Pakete werden mit Electron-Packager beziehungsweise Electron-Builder erzeugt.
 
+### Integrationen (eingebettete App)
+
+Alle drei Integrationen bauen die unveränderte React-App mit einem eigenen Einstiegspunkt und stellen ihr eine Electron-kompatible Datei-Schnittstelle (`window.electronAPI`: `readFile`, `writeFile`, `getPaths`, `setPaths`, `onFileChanged` …) bereit. Die App nutzt damit ihren Electron-Dateimodus. `src/utils/hostEnv.ts` (`isElectronEnv()`, `getHost()`, `HOST_FILTER_EVENT`) erkennt eingebettete Hosts auch ohne Electron-User-Agent. `@capacitor/*` wird in diesen Builds durch `obsidian/app/capacitor-stub.ts` ersetzt.
+
+- **Obsidian (`obsidian/`):** Plugin `todotxt-kursaufgaben`. Die volle App läuft als `app.html` in einem `srcdoc`-iframe (Tab und rechte Seitenleiste). Die Seitenleiste filtert per `todotxt:filter`-Ereignis auf das Projekt der geöffneten Notiz (Frontmatter `Kontext/Kurs: @kurs/…` bzw. erstes Tag einer Projektdatei). `obsidian/app/hostTheme.ts` legt Tailwinds `slate`/`indigo`-Variablen auf die Obsidian-Theme-Variablen um. Dateizugriff erfolgt am Desktop über Node-`fs` (absolute Pfade) und auf dem Handy über den Vault-Adapter, mit Pfaden je Gerät. Eine kompakte native Liste ist als Alternative wählbar.
+- **Browser (`browser/`):** Manifest-V3-Erweiterung mit Seitenleiste (volle App), Kontextmenü, Omnibox-Schlüsselwort `todo` und Badge. Den Dateizugriff übernimmt der Native-Messaging-Host `de.lipponer.todotxt` (`browser/native/host.mjs`): nur die konfigurierte `todo.txt`/`archive.txt` im Benutzerordner, mit Konflikterkennung über die Änderungszeit, und nur für die feste Erweiterungs-ID.
+- **Claude-Artefakt (`artifact/`):** Die volle App als eine Artefakt-Seite mit Speicherwahl: lokaler MCP-Server `host:todotxt` (nur Besitzer), Artefakt-Datenbank privat je Person, `todo.txt` in Google Drive über den claude.ai-Connector (Speichern legt die Datei neu an und verschiebt die vorige in den Papierkorb) oder nur im Browser. Exporte laufen über die `downloads`-Fähigkeit. Es gibt einen persönlichen und einen öffentlichen Build.
+
+Außerhalb dieses Repositorys liegen der Claude-Code-Mod „todoleiste“ (eigenes Repository) und der lokale MCP-Server `todotxt` für das Artefakt.
+
 ### Cloud-Synchronisation
 
 Die Provider-Fassade in `src/services/storageService.ts` bildet dieselben Dateioperationen für mehrere Speicher ab:
@@ -87,8 +103,8 @@ Cloud-Sync ist laut README optional und experimentell. Offline-Caches und Pendin
 - **PWA:** `vite-plugin-pwa` mit `injectManifest`; der Service Worker liegt in `src/sw.ts`.
 - **Zustand:** Die Hauptkomponente `src/components/TodoApp.tsx` bündelt Ansichten, Editor, Filter und Speichern. `src/App.tsx` erkennt Laufzeitmodus und Authentifizierung; `src/main.tsx` initialisiert React, PWA und die verfügbare Google-/MSAL-Anmeldung.
 - **Persistenz:** `src/services/todoParser.ts` und `src/utils/todoMerger.ts` bilden das Dateiformat und Merge-/Archivlogik ab. `storageService.ts` delegiert Lese-, Schreib-, Archiv- und Synchronisationsoperationen an `SyncProvider`-Implementierungen.
-- **Plattformadapter:** Browser-File-System-APIs, Capacitor-Plugin und Electron-IPC werden hinter dem Local-Provider beziehungsweise der Laufzeiterkennung gekapselt.
-- **Build und Packaging:** Vite erzeugt den Web-/PWA-Build, Capacitor synchronisiert die Assets nach Android, Electron erzeugt Desktop-Pakete.
+- **Plattformadapter:** Browser-File-System-APIs, Capacitor-Plugin und Electron-IPC werden hinter dem Local-Provider beziehungsweise der Laufzeiterkennung gekapselt. Eingebettete Hosts (Obsidian, Browser-Erweiterung, Claude-Artefakt) stellen eine Electron-kompatible `electronAPI` bereit und nutzen so denselben Pfad.
+- **Build und Packaging:** Vite erzeugt den Web-/PWA-Build, Capacitor synchronisiert die Assets nach Android, Electron erzeugt Desktop-Pakete. `obsidian/build.mjs`, `browser/build.mjs` und `artifact/build.mjs` bauen die Integrationen mit der Vite-API (jeweils ohne eigene Konfigurationsdatei).
 
 Die zentrale Datenflussrichtung lautet:
 
@@ -107,7 +123,8 @@ UI / Aufgabeneditor
 3. **Electron:** Die UI sendet Dateioperationen über den Preload-IPC an den Hauptprozess. Dieser übernimmt Dateidialoge, Watcher und Persistenz der ausgewählten Pfade.
 4. **Cloud-Provider:** Nach Auswahl eines Providers und der Dateien werden Authentifizierung und API-Aufrufe des Providers verwendet. Bei Offline-Betrieb wird der lokale Cache gepflegt und ein Pending-Zustand gesetzt, bis ein späterer Schreibversuch erfolgt.
 5. **PWA-Update:** Der Service Worker aktualisiert die ausgelieferte Anwendung und bearbeitet die Todo-Dateien nicht selbst. Die Task-Dateien bleiben bei den lokalen beziehungsweise providerabhängigen Integrationsschichten.
-6. **Konfiguration:** Firebase, MSAL und Google-Drive werden über die im README beschriebenen Vite-Umgebungsvariablen und OAuth-/API-Konfiguration vorbereitet. Konkrete Zugangsdaten gehören nicht in diese Projektübersicht.
+6. **Eingebettete Hosts:** Obsidian-Plugin, Browser-Erweiterung und Claude-Artefakt reichen Dateizugriffe der App über ihre `electronAPI`-Brücke an Node-`fs` bzw. den Vault-Adapter, den Native-Messaging-Host bzw. den gewählten Artefakt-Speicher weiter. Änderungen von außen erkennen sie per Abfrage der Änderungszeit und melden sie über `onFileChanged`.
+7. **Konfiguration:** Firebase, MSAL und Google-Drive werden über die im README beschriebenen Vite-Umgebungsvariablen und OAuth-/API-Konfiguration vorbereitet. Konkrete Zugangsdaten gehören nicht in diese Projektübersicht.
 
 ## Wichtige Dateien und Einstiegspunkte
 
@@ -126,6 +143,10 @@ UI / Aufgabeneditor
 | `vite.config.ts`, `src/sw.ts` | Web-/PWA-Build und Offline-Strategie. |
 | `capacitor.config.ts`, `android/` | Capacitor-Konfiguration und Android-/SAF-Integration. |
 | `electron.cjs`, `preload.cjs` | Desktop-Hauptprozess und Renderer-/IPC-Brücke. |
+| `src/utils/hostEnv.ts` | Erkennung eingebetteter Hosts und Filter-Ereignis für die Obsidian-Seitenleiste. |
+| `obsidian/` | Obsidian-Plugin: `plugin/` (Plugin, Seitenleiste, App-Tab, Dateizugriff), `app/` (Einstieg der eingebetteten App, Theme-Übernahme, Capacitor-Stub), `build.mjs`. |
+| `browser/` | Browser-Erweiterung: `extension/` (Manifest, Icons, öffentlicher Schlüssel), `app/` (Seitenleiste, Native-Brücke), `background.ts`, `native/` (Host und Installer), `build.mjs`. |
+| `artifact/` | Claude-Artefakt: `app/` (Einstieg, Speicherwahl, MCP-/db-/Drive-/Browser-Speicher), `build.mjs`; `todotxt-desktop.html` ist die erste, schlanke Fassung. |
 | `package.json`, `.env.example`, `README.md` | Skripte, Abhängigkeiten, Konfigurationsschema und Entwickleranleitung. |
 
 ## Nutzung und Entwicklung
@@ -166,12 +187,23 @@ npm run electron:appimage
 npm run electron:pacman
 ```
 
-Die Pakete landen standardmäßig im Verzeichnis `dist-desktop`. `npm run deploy` baut den Web-Stand und startet anschließend das konfigurierte Deployment-Skript; es ist nur für eine entsprechend eingerichtete statische Zielumgebung gedacht.
+Die Pakete landen standardmäßig im Verzeichnis `dist-desktop`; Releases werden mit den Paketen auf GitHub veröffentlicht. `npm run deploy` baut den Web-Stand und startet anschließend das konfigurierte Deployment-Skript; es ist nur für eine entsprechend eingerichtete statische Zielumgebung gedacht.
+
+### Integrationen
+
+```bash
+node obsidian/build.mjs --deploy <vault> [<vault> …]   # Obsidian-Plugin
+node browser/build.mjs --install                       # Browser-Erweiterung
+node browser/native/install.mjs                        # Native-Messaging-Host (einmal je Rechner)
+npm run artifact:build                                 # Claude-Artefakt (zwei Seiten)
+```
+
+Die Ausgaben (`dist-obsidian/`, `dist-browser/`, `dist-artifact/`) sind erzeugte Artefakte und nicht versioniert. Details stehen in den READMEs der jeweiligen Ordner.
 
 ## Projektstatus und Abgrenzung
 
-- Der Projektstatus ist **active**. `package.json` weist Version `1.3.23` aus; Web-/PWA-, Electron- und Android-Buildpfade sowie Build-Artefakte sind vorhanden.
+- Der Projektstatus ist **active**. `package.json` weist Version `1.3.26` aus; Web-/PWA-, Electron-, Android- und Integrations-Buildpfade sind vorhanden. `npm test` führt 41 Vitest-Tests aus.
 - Die Web-/PWA-Oberfläche ist weitgehend clientseitig. Plattform- und Cloud-Unterschiede bleiben sichtbar: Browser-Dateihandles, SAF-Ordnerzugriff, Electron-Dateipfade und Provider-APIs sind alternative Adapter, keine einheitliche Backend-Schicht.
 - Die Cloud-Funktionen sind optional und providerabhängig. Offline-Caches, Konflikte, Authentifizierung und Dateiidentitäten werden nicht als ein universeller Sync-Protokollstandard behandelt.
-- `dist/`, `dist-desktop/`, APK-/AAB-Dateien und andere Build-Ausgaben sind erzeugte Artefakte. Für die Entwicklung und die Erklärung des Quellcodes sind `src/`, `android/`, `electron.cjs`, `preload.cjs`, `vite.config.ts` und `package.json` maßgeblich.
+- `dist/`, `dist-desktop/`, `dist-obsidian/`, `dist-browser/`, `dist-artifact/`, APK-/AAB-Dateien und andere Build-Ausgaben sind erzeugte Artefakte. Für die Entwicklung und die Erklärung des Quellcodes sind `src/`, `android/`, `electron.cjs`, `preload.cjs`, `vite.config.ts` und `package.json` maßgeblich.
 - Die Auswahl eines Angebots, einer lokalen Datei oder eines Cloud-Providers und alle nicht im Repository dokumentierten Betriebsgeheimnisse sind Betreiberkonfiguration und werden hier nicht wiedergegeben.
