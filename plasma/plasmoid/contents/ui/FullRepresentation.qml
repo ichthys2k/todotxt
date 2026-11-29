@@ -27,14 +27,15 @@ PlasmaExtras.Representation {
 
     // ---------- state ----------
     readonly property var views: [
-        { key: "heute", label: "Heute" },
-        { key: "woche", label: "Woche" },
-        { key: "ueberfaellig", label: "Überfällig" },
-        { key: "wichtig", label: "Wichtig" },
-        { key: "offen", label: "Alle" },
-        { key: "wiedervorlage", label: "Später" },
-        { key: "ohneprojekt", label: "Ohne Projekt" },
-        { key: "erledigt", label: "Erledigt" }
+        // icons and colours as in the web app's sidebar (lucide, Tailwind 500 shades)
+        { key: "heute", label: "Heute", icon: "sun", color: "#f59e0b" },
+        { key: "woche", label: "Woche", icon: "calendar", color: "#6366f1" },
+        { key: "ueberfaellig", label: "Überfällig", icon: "alarm-clock", color: "#ef4444" },
+        { key: "wichtig", label: "Wichtig", icon: "star", color: "#f43f5e" },
+        { key: "offen", label: "Alle", icon: "file-text", color: "#14b8a6" },
+        { key: "wiedervorlage", label: "Später", icon: "clock", color: "#f97316" },
+        { key: "ohneprojekt", label: "Ohne Projekt", icon: "inbox", color: "#6366f1" },
+        { key: "erledigt", label: "Erledigt", icon: "circle-check", color: "#10b981" }
     ]
     property string view: Plasmoid.configuration.startView || "offen"
     property string project: ""
@@ -47,6 +48,8 @@ PlasmaExtras.Representation {
     property int suggestionIndex: 0
     // With enough room (e.g. on the desktop) a sidebar lists views, projects and contexts
     readonly property bool wide: width >= Kirigami.Units.gridUnit * 36
+
+    function appIcon(name) { return Qt.resolvedUrl("../icons/" + name + ".svg"); }
 
     readonly property var groupOrder: ["überfällig", "heute", "morgen", "diese Woche", "später", "ohne Datum"]
 
@@ -362,6 +365,8 @@ PlasmaExtras.Representation {
                         checked: full.view === modelData.key
                         text: (index + 1) + " " + modelData.label + " " + full.viewCount(modelData.key)
                         font: Kirigami.Theme.smallFont
+                        icon.source: full.appIcon(modelData.icon)
+                        icon.color: modelData.color
                         onClicked: full.setView(modelData.key)
                         focusPolicy: Qt.NoFocus
                     }
@@ -406,36 +411,42 @@ PlasmaExtras.Representation {
                 width: sidebar.availableWidth
                 spacing: 0
 
-                Kirigami.Heading { level: 5; text: "Ansichten"; opacity: 0.7; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.topMargin: Kirigami.Units.smallSpacing }
+                SidebarHeading { label: "Ansichten"; iconSource: full.appIcon("layers"); Layout.topMargin: Kirigami.Units.smallSpacing }
                 Repeater {
                     model: full.views
                     SidebarEntry {
                         required property var modelData
                         required property int index
                         label: (index + 1) + "  " + modelData.label
+                        iconSource: full.appIcon(modelData.icon)
+                        iconColor: modelData.color
                         count: full.viewCount(modelData.key)
                         active: full.view === modelData.key
                         onPicked: full.setView(modelData.key)
                     }
                 }
 
-                Kirigami.Heading { level: 5; text: "Kontexte"; opacity: 0.7; visible: root.contexts.length > 0; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.topMargin: Kirigami.Units.largeSpacing }
+                SidebarHeading { label: "Kontexte"; iconSource: full.appIcon("tags"); visible: root.contexts.length > 0; Layout.topMargin: Kirigami.Units.largeSpacing }
                 Repeater {
                     model: root.contexts
                     SidebarEntry {
                         required property var modelData
                         label: "@" + modelData.name
+                        iconSource: full.appIcon("tag")
+                        iconColor: "#10b981"
                         count: modelData.count
                         active: full.context === modelData.name
                         onPicked: { full.context = full.context === modelData.name ? "" : modelData.name; full.rebuild(); }
                     }
                 }
-                Kirigami.Heading { level: 5; text: "Projekte"; opacity: 0.7; visible: root.projects.length > 0; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.topMargin: Kirigami.Units.largeSpacing }
+                SidebarHeading { label: "Projekte"; iconSource: full.appIcon("folder"); visible: root.projects.length > 0; Layout.topMargin: Kirigami.Units.largeSpacing }
                 Repeater {
                     model: root.projects
                     SidebarEntry {
                         required property var modelData
                         label: "+" + modelData.name
+                        iconSource: full.appIcon("folder")
+                        iconColor: "#a855f7"
                         count: modelData.count
                         active: full.project === modelData.name
                         onPicked: { full.project = full.project === modelData.name ? "" : modelData.name; full.rebuild(); }
