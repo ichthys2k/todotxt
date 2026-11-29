@@ -510,6 +510,7 @@ PlasmaExtras.Representation {
                 current: ListView.isCurrentItem
                 onToggle: full.act("done", { idx: idx, line: line })
                 onSelect: { list.currentIndex = index; list.forceActiveFocus(); }
+                onEdit: full.setMode("edit", { idx: idx, line: line })
                 onCyclePriority: full.act("priority", { idx: idx, line: line }, ["-", "A", "B", "C"][(["", "A", "B", "C"].indexOf(pri) + 1) % 4])
             }
 
@@ -679,7 +680,7 @@ PlasmaExtras.Representation {
                     + "<b>↑/↓ j/k Pos1/Ende Bild↑/↓</b> = bewegen<br>"
                     + "<b>Leertaste / X</b> = erledigt bzw. wieder offen<br>"
                     + "<b>A B C</b> = Priorität · <b>0</b> = Priorität entfernen<br>"
-                    + "<b>E / F2</b> = Zeile bearbeiten<br>"
+                    + "<b>E / F2</b> oder Klick = Zeile bearbeiten<br>"
                     + "<b>D</b> = Fälligkeit · <b>T</b> = Wiedervorlage (dann tippen oder Alt+1…4)<br>"
                     + "<b>Entf</b> = löschen (bestätigen mit Entf/Enter)<br>"
                     + "<b>+</b> / <b>@</b> = nach Projekt / Kontext filtern<br>"
