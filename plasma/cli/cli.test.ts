@@ -107,6 +107,17 @@ describe('cli', () => {
     expect(u).toMatchObject({ ok: false, code: 'conflict' });
   });
 
+  it('stores paths with config and creates a file with init', async () => {
+    const other = path.join(home, 'neu', 'liste.txt');
+    const c = await cli('config', '--todo', enc(other));
+    expect(c).toMatchObject({ ok: true, todo: other, exists: false });
+    const i = await cli('init');
+    expect(i.ok).toBe(true);
+    expect(existsSync(other)).toBe(true);
+    expect((await cli('list')).path).toBe(other);
+    expect(JSON.parse(readFileSync(path.join(home, '.config', 'todotxt-plasma', 'config.json'), 'utf8')).todo).toBe('~/neu/liste.txt');
+  });
+
   it('archives done tasks to archive.txt', async () => {
     const r = await cli('archive');
     expect(r.archived).toBe(1);

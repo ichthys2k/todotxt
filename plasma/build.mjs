@@ -1,10 +1,11 @@
 // Builds Todo.txt for KDE Plasma 6 into dist-plasma/ and optionally installs it.
 //
 //   node plasma/build.mjs              build only
-//   node plasma/build.mjs --install    build and install for the current user:
-//     ~/.local/share/todotxt-plasma/      todotxt-cli (+ launcher with the node path), KRunner service
-//     Plasma widget "Todo.txt"            via kpackagetool6 (install or upgrade)
-//     ~/.local/share/krunner/dbusplugins  KRunner plugin, with D-Bus activation
+//   node plasma/build.mjs --install    build, then install for the current user: the widget via
+//                                      kpackagetool6 and KRunner via the package's krunner/setup.sh
+//
+// Output: dist-plasma/todotxt-plasma-<version>.plasmoid (self-contained: widget, todotxt-cli,
+// KRunner service) and dist-plasma/install.sh for release archives.
 //   node plasma/build.mjs --uninstall  remove all of that again
 import { build } from 'vite';
 import { builtinModules } from 'node:module';
@@ -27,6 +28,7 @@ const RUNNER_SERVICE = 'de.lipponer.todotxt.krunner';
 const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 if (process.argv.includes('--uninstall')) {
+  try { run('sh', [path.join(share, 'plasma', 'plasmoids', PLASMOID_ID, 'contents/code/krunner/setup.sh'), '--remove']); } catch { /* not set up */ }
   try { run('kpackagetool6', ['-t', 'Plasma/Applet', '-r', PLASMOID_ID]); } catch { /* not installed */ }
   fs.rmSync(installDir, { recursive: true, force: true });
   fs.rmSync(path.join(runnerDir, 'de.lipponer.todotxt.desktop'), { force: true });
@@ -71,46 +73,30 @@ function preview(text) { return TodoCore.preview(text); }
 function dateOptions() { return TodoCore.dateOptions(); }
 `);
 fs.rmSync(coreTmp, { recursive: true, force: true });
-const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
-const meta = JSON.parse(fs.readFileSync(path.join(pkg, 'metadata.json'), 'utf8'));
-meta.KPlugin.Version = version;
-fs.writeFileSync(path.join(pkg, 'metadata.json'), JSON.stringify(meta, null, 4) + '\n');
 
-// 4) KRunner files
-fs.cpSync(path.join(root, 'plasma/krunner'), path.join(out, 'krunner'), { recursive: true });
-console.log(`Plasma-Paket gebaut: ${out}`);
+// The package is self-contained: todotxt-cli and the KRunner service ship inside it
+fs.copyFileSync(path.join(out, 'todotxt-cli.mjs'), path.join(pkg, 'contents/code/todotxt-cli.mjs'));
+fs.cpSync(path.join(root, 'plasma/krunner'), path.join(pkg, 'contents/code/krunner'), { recursive: true });
+fs.rmSync(path.join(pkg, 'contents/code/krunner/__pycache__'), { recursive: true, force: true });
+
+// 4) release files: .plasmoid (a zip of the package, for the KDE Store and kpackagetool6) and install.sh
+const meta = JSON.parse(fs.readFileSync(path.join(pkg, 'metadata.json'), 'utf8'));
+const version = meta.KPlugin.Version;
+const plasmoidFile = path.join(out, `todotxt-plasma-${version}.plasmoid`);
+run('sh', ['-c', `cd '${pkg}' && zip -qr -X '${plasmoidFile}' .`]);
+fs.copyFileSync(path.join(root, 'plasma/install.sh'), path.join(out, 'install.sh'));
+console.log(`Plasma-Paket gebaut: ${path.relative(root, plasmoidFile)} (${(fs.statSync(plasmoidFile).size / 1024).toFixed(0)} KB) und install.sh`);
 
 if (!process.argv.includes('--install')) process.exit(0);
 
-// ---------- install ----------
-let nodePath = process.execPath;
-try { nodePath = run('sh', ['-c', 'command -v node']).trim() || nodePath; } catch { /* keep */ }
-
-fs.mkdirSync(installDir, { recursive: true });
-fs.copyFileSync(path.join(out, 'todotxt-cli.mjs'), path.join(installDir, 'todotxt-cli.mjs'));
-const launcher = path.join(installDir, 'todotxt-cli');
-fs.writeFileSync(launcher, `#!/bin/sh\nexec "${nodePath}" "${path.join(installDir, 'todotxt-cli.mjs')}" "$@"\n`);
-fs.chmodSync(launcher, 0o755);
-
-const runnerPy = path.join(installDir, 'todotxt-krunner.py');
-fs.copyFileSync(path.join(out, 'krunner/todotxt-krunner.py'), runnerPy);
-fs.chmodSync(runnerPy, 0o755);
-fs.mkdirSync(runnerDir, { recursive: true });
-fs.copyFileSync(path.join(out, 'krunner/de.lipponer.todotxt.desktop'), path.join(runnerDir, 'de.lipponer.todotxt.desktop'));
-fs.mkdirSync(dbusDir, { recursive: true });
-fs.writeFileSync(path.join(dbusDir, RUNNER_SERVICE + '.service'), `[D-BUS Service]\nName=${RUNNER_SERVICE}\nExec=/usr/bin/python3 ${runnerPy}\n`);
-
+// ---------- install for this user (same as install.sh) ----------
 let installed = false;
 try { run('kpackagetool6', ['-t', 'Plasma/Applet', '-s', PLASMOID_ID]); installed = true; } catch { /* not installed yet */ }
-console.log(run('kpackagetool6', ['-t', 'Plasma/Applet', installed ? '-u' : '-i', pkg]).trim());
+console.log(run('kpackagetool6', ['-t', 'Plasma/Applet', installed ? '-u' : '-i', plasmoidFile]).trim());
+// Stop a KRunner service still running from an earlier version, so D-Bus starts the new one
+try { run('sh', ['-c', 'pkill -f "[t]odotxt-krunner[.]py" || true']); } catch { /* none running */ }
+const setup = path.join(share, 'plasma', 'plasmoids', PLASMOID_ID, 'contents/code/krunner/setup.sh');
+try { console.log(run('sh', [setup]).trim()); } catch (e) { console.log(String(e.stdout || e.message).trim()); }
 
-// A running KRunner service keeps the old code: stop it so D-Bus starts the new one.
-try { run('sh', ['-c', `pkill -f '${runnerPy}' || true`]); } catch { /* none running */ }
-// Let the session bus see the new service file, and let KRunner load the new plugin.
-try { run('dbus-send', ['--session', '--dest=org.freedesktop.DBus', '--type=method_call', '/org/freedesktop/DBus', 'org.freedesktop.DBus.ReloadConfig']); } catch { /* next login */ }
-try { run('sh', ['-c', 'kquitapp6 krunner >/dev/null 2>&1 || true']); } catch { /* starts on next Alt+Space */ }
-
-console.log(`Installiert:
-  todotxt-cli     ${launcher.replace(HOME, '~')} (node: ${nodePath})
-  Widget          ${PLASMOID_ID} (${installed ? 'aktualisiert' : 'neu'})
-  KRunner         ${path.join(runnerDir, 'de.lipponer.todotxt.desktop').replace(HOME, '~')}`);
+// Earlier versions installed todotxt-cli and the KRunner service separately
+fs.rmSync(installDir, { recursive: true, force: true });

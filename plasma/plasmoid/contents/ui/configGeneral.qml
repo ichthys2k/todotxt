@@ -3,6 +3,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.kde.plasma.plasma5support as P5Support
 
 KCM.SimpleKCM {
     property alias cfg_todoPath: todoPath.text
@@ -10,6 +11,23 @@ KCM.SimpleKCM {
     property string cfg_startView
     property string cfg_badgeMode
     property alias cfg_openAppCommand: openApp.text
+    property string krunnerStatus: ""
+
+    /** Runs the KRunner setup script shipped in this widget's package. */
+    function krunner(remove) {
+        const script = decodeURIComponent(Qt.resolvedUrl("../code/krunner/setup.sh").toString().replace(/^file:\/\//, ""));
+        krunnerStatus = "…";
+        runner.connectSource("sh '" + script.replace(/'/g, "'\\''") + "'" + (remove ? " --remove" : "") + " 2>&1 # " + Date.now());
+    }
+
+    P5Support.DataSource {
+        id: runner
+        engine: "executable"
+        onNewData: (source, data) => {
+            krunnerStatus = String(data["stdout"] || "").trim() || "Fertig.";
+            disconnectSource(source);
+        }
+    }
 
     readonly property var views: [
         { value: "heute", text: "Heute" },
@@ -66,6 +84,34 @@ KCM.SimpleKCM {
             wrapMode: Text.WordWrap
             opacity: 0.7
             text: "Ein Tastenkürzel zum Öffnen (z. B. Meta+T) legst du im Reiter „Tastenkürzel“ dieses Dialogs fest."
+        }
+
+        Item { Kirigami.FormData.isSection: true }
+
+        RowLayout {
+            Kirigami.FormData.label: "KRunner (Alt+Leertaste):"
+            QQC2.Button {
+                text: "Einrichten"
+                icon.name: "krunner"
+                onClicked: krunner(false)
+            }
+            QQC2.Button {
+                text: "Entfernen"
+                icon.name: "edit-delete"
+                onClicked: krunner(true)
+            }
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            visible: krunnerStatus !== ""
+            text: krunnerStatus
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            opacity: 0.7
+            text: "Danach trägst du mit „todo Arbeitsblatt kopieren freitag“ Aufgaben ein und siehst mit „todo heute“, was fällig ist. Braucht Python mit dbus-python und PyGObject."
         }
     }
 }

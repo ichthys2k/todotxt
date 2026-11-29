@@ -521,6 +521,45 @@ PlasmaExtras.Representation {
         }
     }
 
+    // ---------- first start: choose or create the todo.txt ----------
+    Rectangle {
+        id: setup
+        anchors.fill: parent
+        visible: root.loaded && root.missingFile && root.error === ""
+        color: Kirigami.Theme.backgroundColor
+        z: 9
+        onVisibleChanged: if (visible) { setupPath.text = root.filePath.replace(/^\/home\/[^/]+/, "~"); setupPath.forceActiveFocus(); }
+
+        ColumnLayout {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 24)
+            spacing: Kirigami.Units.largeSpacing
+
+            Kirigami.Icon { source: "view-task"; Layout.alignment: Qt.AlignHCenter; implicitWidth: Kirigami.Units.iconSizes.huge; implicitHeight: implicitWidth }
+            PlasmaExtras.Heading { level: 3; text: "Willkommen bei Todo.txt"; Layout.alignment: Qt.AlignHCenter }
+            PlasmaComponents3.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                horizontalAlignment: Text.AlignHCenter
+                text: "Wo liegt deine todo.txt? Gib eine vorhandene Datei an, oder übernimm den Vorschlag – dann lege ich sie an. Andere todo.txt-Apps und Sync-Dienste (Syncthing, Nextcloud …) können dieselbe Datei nutzen."
+            }
+            PlasmaComponents3.TextField {
+                id: setupPath
+                Layout.fillWidth: true
+                placeholderText: "~/todo.txt"
+                Keys.onReturnPressed: setupButton.clicked()
+                Keys.onEnterPressed: setupButton.clicked()
+            }
+            PlasmaComponents3.Button {
+                id: setupButton
+                Layout.alignment: Qt.AlignHCenter
+                icon.name: "dialog-ok-apply"
+                text: "Übernehmen (Datei bei Bedarf anlegen)"
+                onClicked: root.useFile(setupPath.text.trim() || "~/todo.txt", true)
+            }
+        }
+    }
+
     // ---------- keyboard overview ----------
     Rectangle {
         anchors.fill: parent
