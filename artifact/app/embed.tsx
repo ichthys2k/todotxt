@@ -16,7 +16,7 @@ import { TodoApp } from '../../src/components/TodoApp';
 import { applyTheme } from '../../src/services/themeService';
 import { applyDensity } from '../../src/services/densityService';
 import { createElectronApi, desktopBackend, mcpBackend, MCP_SERVER, type FileBackend } from './mcpBridge';
-import { browserBackend, dbBackend, driveApi, driveBackend, loadDriveState, saveDriveState, type DriveFile } from './storages';
+import { browserBackend, dbBackend, DRIVE, driveApi, driveBackend, loadDriveState, saveDriveState, type DriveFile } from './storages';
 
 type Mode = 'local' | 'db' | 'drive' | 'browser';
 const CHOICE = 'todotxt-artifact/storage';
@@ -158,6 +158,23 @@ const errText = (e: any): string => {
   return String(e?.message || e);
 };
 
+/**
+ * Asks for a connector grant from the viewer's click, so the dialog shows
+ * reliably. Answers the state after asking ("granted", "denied", "prompt",
+ * "unavailable"), or "unknown" where permissions cannot be read.
+ */
+const ensureGrant = async (name: string): Promise<string> => {
+  const perms = await capability('permissions');
+  if (!perms) return 'unknown';
+  const st = await perms.state(name).catch(() => 'prompt');
+  if (st !== 'prompt') return st;
+  const r = await perms.request([name]).catch(() => null);
+  return r?.[name] ?? 'unknown';
+};
+
+const deniedText = (what: string, st: string) =>
+  `Der Zugriff auf ${what} ist für dieses Artefakt nicht freigegeben (${st}). Lade die Seite neu und klicke noch einmal, oder schalte ihn unter „Berechtigungen öffnen“ ein.`;
+
 /** Reads a picked todo.txt and stores it in a backend (replacing what is there). */
 const ImportButton = ({ backend, onDone }: { backend: FileBackend; onDone: (msg: string) => void }) => {
   const [pending, setPending] = useState<string | null>(null);
@@ -256,12 +273,22 @@ const Chooser = ({ env }: { env: Env }) => {
     if (!backend) return setNote('Der lokale todo.txt-Server ist hier nicht verfügbar.');
     setLocalBusy(true);
     try {
+      if (!env.desktopFs) {
+        const st = await ensureGrant('mcp:' + MCP_SERVER);
+        if (st === 'denied') { setNote(deniedText('den lokalen todo.txt-Server', st)); setLocalBusy(false); return; }
+      }
       if (!(await backend.read('todo.txt'))) throw new Error('Unter ~/sync/todotxt/ liegt keine todo.txt.');
       mountApp('local', backend, env);
     } catch (e) {
       setNote(errText(e));
       setLocalBusy(false);
     }
+  };
+
+  const withDrive = async (go: () => void) => {
+    const st = await ensureGrant('mcp:' + DRIVE);
+    if (st === 'denied') return setNote(deniedText('Google Drive', st));
+    go();
   };
 
   return (
@@ -271,7 +298,7 @@ const Chooser = ({ env }: { env: Env }) => {
         <p className="text-sm text-slate-600 dark:text-slate-400">Aufgaben im todo.txt-Format. Wähle, wo sie gespeichert werden.</p>
       </div>
       {note && <p className="text-sm text-red-600 dark:text-red-400">{note}</p>}
-      {note && /approval_required|not_in_manifest|cancelled/.test(note) && (
+      {note && /approval_required|not_in_manifest|cancelled|denied/.test(note) && (
         <div>
           <Btn onClick={() => void capability('permissions').then((p) => p?.manage?.()).catch(() => setNote('Das Berechtigungsfenster ließ sich nicht öffnen. Nutze das Menü „Berechtigungen“ des Artefakts.'))}>
             Berechtigungen öffnen
@@ -301,8 +328,8 @@ const Chooser = ({ env }: { env: Env }) => {
           ? 'Eine todo.txt in deiner Google Drive, über den Google-Drive-Connector von claude.ai. So bleibt sie mit anderen todo.txt-Apps abgeglichen.'
           : 'Nicht verfügbar: Connectors gibt es nur für angemeldete Personen aus der Organisation des Besitzers oder eingeladene Gäste.'}
       >
-        {env.mcp && hasDriveFile && <Btn primary onClick={() => mountApp('drive', driveBackend(env.mcp), env)}>Zuletzt genutzte Datei öffnen</Btn>}
-        {env.mcp && <Btn onClick={() => setDrive(true)}>{hasDriveFile ? 'Andere Datei wählen' : 'Datei wählen'}</Btn>}
+        {env.mcp && hasDriveFile && <Btn primary onClick={() => void withDrive(() => mountApp('drive', driveBackend(env.mcp), env))}>Zuletzt genutzte Datei öffnen</Btn>}
+        {env.mcp && <Btn onClick={() => void withDrive(() => setDrive(true))}>{hasDriveFile ? 'Andere Datei wählen' : 'Datei wählen'}</Btn>}
       </Card>
 
       <Card title="Nur in diesem Browser" text="Ohne Anmeldung und ohne Abgleich: Die Aufgaben bleiben in diesem Browser und gehen beim Löschen der Browserdaten verloren. Sichere sie über den Export der App.">
