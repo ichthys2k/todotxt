@@ -36,7 +36,7 @@ PlasmaExtras.Representation {
         { key: "ohneprojekt", label: "Ohne Projekt" },
         { key: "erledigt", label: "Erledigt" }
     ]
-    property string view: Plasmoid.configuration.startView || "heute"
+    property string view: Plasmoid.configuration.startView || "offen"
     property string project: ""
     property string context: ""
     // normal | edit | due | threshold | confirmDelete | confirmArchive | pickProject | pickContext
@@ -45,6 +45,8 @@ PlasmaExtras.Representation {
     property bool help: false
     property var groupCounts: ({})
     property int suggestionIndex: 0
+    // With enough room (e.g. on the desktop) a sidebar lists views, projects and contexts
+    readonly property bool wide: width >= Kirigami.Units.gridUnit * 36
 
     readonly property var groupOrder: ["überfällig", "heute", "morgen", "diese Woche", "später", "ohne Datum"]
 
@@ -346,9 +348,10 @@ PlasmaExtras.Representation {
                 }
             }
 
-            // Views 1–8
+            // Views 1–8 (in the sidebar when it is shown)
             Flow {
                 Layout.fillWidth: true
+                visible: !full.wide
                 spacing: Kirigami.Units.smallSpacing
                 Repeater {
                     model: full.views
@@ -387,8 +390,71 @@ PlasmaExtras.Representation {
         }
     }
 
-    contentItem: PlasmaComponents3.ScrollView {
+    contentItem: Item {
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // ---------- sidebar: views, projects, contexts ----------
+        PlasmaComponents3.ScrollView {
+            id: sidebar
+            visible: full.wide
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+            Layout.fillHeight: true
+
+            ColumnLayout {
+                width: sidebar.availableWidth
+                spacing: 0
+
+                Kirigami.Heading { level: 5; text: "Ansichten"; opacity: 0.7; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.topMargin: Kirigami.Units.smallSpacing }
+                Repeater {
+                    model: full.views
+                    SidebarEntry {
+                        required property var modelData
+                        required property int index
+                        label: (index + 1) + "  " + modelData.label
+                        count: full.viewCount(modelData.key)
+                        active: full.view === modelData.key
+                        onPicked: full.setView(modelData.key)
+                    }
+                }
+
+                Kirigami.Heading { level: 5; text: "Projekte"; opacity: 0.7; visible: root.projects.length > 0; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.topMargin: Kirigami.Units.largeSpacing }
+                Repeater {
+                    model: root.projects
+                    SidebarEntry {
+                        required property var modelData
+                        label: "+" + modelData.name
+                        count: modelData.count
+                        active: full.project === modelData.name
+                        onPicked: { full.project = full.project === modelData.name ? "" : modelData.name; full.rebuild(); }
+                    }
+                }
+
+                Kirigami.Heading { level: 5; text: "Kontexte"; opacity: 0.7; visible: root.contexts.length > 0; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.topMargin: Kirigami.Units.largeSpacing }
+                Repeater {
+                    model: root.contexts
+                    SidebarEntry {
+                        required property var modelData
+                        label: "@" + modelData.name
+                        count: modelData.count
+                        active: full.context === modelData.name
+                        onPicked: { full.context = full.context === modelData.name ? "" : modelData.name; full.rebuild(); }
+                    }
+                }
+                Item { Layout.fillHeight: true }
+            }
+        }
+
+        Kirigami.Separator {
+            visible: full.wide
+            Layout.fillHeight: true
+        }
+
+    PlasmaComponents3.ScrollView {
         id: scroll
+        Layout.fillWidth: true
+        Layout.fillHeight: true
 
         ListView {
             id: list
@@ -478,6 +544,9 @@ PlasmaExtras.Representation {
                 event.accepted = false;
             }
         }
+    }
+
+    }
     }
 
     footer: PlasmaExtras.PlasmoidHeading {
