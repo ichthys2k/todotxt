@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Obsidian API is used without its type package */
 /**
  * Right sidebar: tasks of the course of the current lesson note.
- * Mapping: frontmatter `Kontext/Kurs: @kurs/m/6c` -> todo.txt project `+kurs/m/6c`.
+ * Mapping: frontmatter `Kontext/Kurs: @kurs/m/6c` -> todo.txt project `+kurs/m/6c`
+ * and context `@kurs/m/6c` (tasks with either one belong to the course).
  *
  * Two modes (per device, see settings):
  * - "app": the full web app in its narrow responsive layout, filtered to the course.
@@ -16,11 +17,11 @@ import type TodoTxtPlugin from './main';
 export const KURS_VIEW = 'ttk-kursaufgaben';
 const KURS_FIELD = 'Kontext/Kurs';
 
-/** Spelling of the project as used in todo.txt (the app filters case-sensitively). */
-const resolveProject = (kurs: string, lines: string[]): string => {
+/** Spelling of the tag (`+` project or `@` context) as used in todo.txt (the app filters case-sensitively). */
+const resolveTag = (sigil: '+' | '@', kurs: string, lines: string[]): string => {
   for (const l of lines) {
     for (const w of l.split(/\s+/)) {
-      if (w.startsWith('+') && w.slice(1).toLowerCase() === kurs) return w.slice(1);
+      if (w.startsWith(sigil) && w.slice(1).toLowerCase() === kurs) return w.slice(1);
     }
   }
   return kurs;
@@ -77,7 +78,7 @@ export class KursView extends ItemView {
   getDisplayText() { return 'Kursaufgaben'; }
   getIcon() { return 'list-checks'; }
   private frame: HTMLIFrameElement | null = null;
-  private frameProject: string | null = null;
+  private frameFilter = '';
 
   async onOpen() { this.render(); }
   async onClose() { this.frame = null; this.contentEl.empty(); }
@@ -91,13 +92,16 @@ export class KursView extends ItemView {
   /** Full app in the sidebar, filtered to the course of the current note. */
   private renderApp() {
     const kurse = this.currentKurse();
-    const project = kurse.length ? resolveProject(kurse[0], this.plugin.lines) : null;
+    const project = kurse.length ? resolveTag('+', kurse[0], this.plugin.lines) : null;
+    const context = kurse.length ? resolveTag('@', kurse[0], this.plugin.lines) : null;
+    const filterKey = (project ?? '') + '\n' + (context ?? '');
     if (this.frame?.isConnected) {
-      if (project !== this.frameProject) {
-        this.frameProject = project;
+      if (filterKey !== this.frameFilter) {
+        this.frameFilter = filterKey;
         this.frame.dataset.project = project ?? '';
+        this.frame.dataset.context = context ?? '';
         const win = this.frame.contentWindow as any;
-        win?.dispatchEvent(new win.CustomEvent(HOST_FILTER_EVENT, { detail: { project } }));
+        win?.dispatchEvent(new win.CustomEvent(HOST_FILTER_EVENT, { detail: { project, context } }));
       }
       return;
     }
@@ -107,8 +111,9 @@ export class KursView extends ItemView {
     root.addClass('ttk-app-host');
     const frame = root.createEl('iframe', { cls: 'ttk-app-frame', attr: { title: 'Todo.txt' } });
     frame.dataset.project = project ?? '';
+    frame.dataset.context = context ?? '';
     this.frame = frame;
-    this.frameProject = project;
+    this.frameFilter = filterKey;
     this.plugin.loadAppHtml().then(
       (html) => { if (this.frame === frame) frame.srcdoc = html; },
       (e) => { root.createDiv({ cls: 'ttk-error', text: 'Die App-Datei app.html fehlt im Plugin-Ordner: ' + String(e) }); },
@@ -164,7 +169,7 @@ export class KursView extends ItemView {
     }
 
     const td = getTodayDate();
-    const all = this.tasks().filter((t) => !t.isCompleted && t.projects.some((x) => kurse.includes(x.toLowerCase())));
+    const all = this.tasks().filter((t) => !t.isCompleted && (t.projects.some((x) => kurse.includes(x.toLowerCase())) || t.contexts.some((x) => kurse.includes(x.toLowerCase()))));
     const isLater = (t: Task) => !!t.tags['t'] && t.tags['t'] > td;
     const later = all.filter(isLater);
     const open = all
@@ -201,7 +206,7 @@ export class KursView extends ItemView {
         if (!w) continue;
         if (/^\s+$/.test(w)) { text.appendText(w); continue; }
         const lw = w.toLowerCase();
-        if (kurse.some((k) => lw === '+' + k)) continue;
+        if (kurse.some((k) => lw === '+' + k || lw === '@' + k)) continue;
         if (/^(due|t|rec|h):\S+$/.test(w)) continue;
         if (/^\+\S/.test(w)) text.createSpan({ cls: 'ttk-proj', text: w });
         else if (/^@\S/.test(w)) text.createSpan({ cls: 'ttk-ctx', text: w });

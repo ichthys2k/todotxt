@@ -3,10 +3,12 @@
 Obsidian-Plugin (`todotxt-kursaufgaben`) mit zwei Ansichten auf dieselbe `todo.txt`:
 
 - **Kursaufgaben** (rechte Seitenleiste): Aufgaben zum Kurs der geöffneten Stunde. Standard ist die
-  volle App im schmalen Layout, gefiltert auf `+kurs/…` (Filter per `HOST_FILTER_EVENT`, siehe
+  volle App im schmalen Layout, gefiltert auf `+kurs/…` oder `@kurs/…` (Filter per `HOST_FILTER_EVENT`, siehe
   `src/utils/hostEnv.ts`). Alternativ, je Gerät einstellbar: eine kompakte Liste.
   Zuordnung: Stunden über `Kontext/Kurs: @kurs/m/6c` → `+kurs/m/6c`; Projektdateien (Kategorie
   „Projekt“ oder Name „… - Projektplanung“) über ihr erstes Tag, z. B. `stvp` → `+stvp`.
+  Eine Aufgabe gehört dazu, wenn sie das Projekt **oder** den gleichnamigen Kontext trägt
+  (`+kurs/m/6c` oder `@kurs/m/6c`, ebenso `+stvp` oder `@stvp`).
 - **Todo.txt** (Tab): die vollständige Web-App. Sie läuft in einem iframe und nutzt ihren
   Electron-Dateimodus. Das Plugin stellt dafür ein kompatibles `window.electronAPI` bereit
   (siehe `plugin/main.ts` und `src/utils/hostEnv.ts`).
