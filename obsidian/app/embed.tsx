@@ -32,9 +32,13 @@ if (!bridge?.electronAPI) {
   );
 } else {
   window.electronAPI = bridge.electronAPI;
-  // The sidebar iframe carries the course project of the current note (data-project)
+  // The sidebar iframe carries the course of the current note (data-project / data-context)
   const frame = window.frameElement as HTMLElement | null;
-  window.__todoTxtHost = { name: 'obsidian', initialProject: frame?.dataset.project || null };
+  window.__todoTxtHost = {
+    name: 'obsidian',
+    initialProject: frame?.dataset.project || null,
+    initialContext: frame?.dataset.context || null,
+  };
 
   // Always use the local file mode inside Obsidian
   localStorage.setItem('todo_txt_last_mode', 'local');

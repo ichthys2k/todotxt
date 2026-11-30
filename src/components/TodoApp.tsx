@@ -1183,13 +1183,22 @@ export const TodoApp = ({ storageMode, onLogout, onSetupSync, username: _usernam
   const [selectedProject, setSelectedProject] = useState<string | null>(() => getHost()?.initialProject ?? null);
   const [selectedContext, setSelectedContext] = useState<string | null>(null);
   const [selectedAssignee, setSelectedAssignee] = useState<string | null>(null);
+  // Host-linked course: while `project` is the selected project, `@context` tasks count too
+  const [hostLink, setHostLink] = useState<{ project: string; context: string } | null>(() => {
+    const h = getHost();
+    return h?.initialProject && h.initialContext ? { project: h.initialProject, context: h.initialContext } : null;
+  });
+  const linkedContext = hostLink && hostLink.project === selectedProject ? hostLink.context : null;
 
   // Embedded hosts (Obsidian sidebar) can set the project filter from outside
   useEffect(() => {
     if (!isEmbedded()) return;
     const onHostFilter = (e: Event) => {
-      const project = (e as CustomEvent<{ project: string | null }>).detail?.project ?? null;
+      const detail = (e as CustomEvent<{ project: string | null; context?: string | null }>).detail;
+      const project = detail?.project ?? null;
+      const context = detail?.context ?? null;
       setSelectedProject(project);
+      setHostLink(project && context ? { project, context } : null);
       setSelectedContext(null);
       setActiveSmartView(null);
       setCurrentView('todo');
@@ -2084,7 +2093,8 @@ export const TodoApp = ({ storageMode, onLogout, onSetupSync, username: _usernam
         }
       } else {
         // Normal filters if no smart view is active
-        if (selectedProject && !task.projects.includes(selectedProject)) return false;
+        if (selectedProject && !task.projects.includes(selectedProject)
+          && !(linkedContext && task.contexts.includes(linkedContext))) return false;
         if (selectedContext && !task.contexts.includes(selectedContext)) return false;
         if (selectedAssignee && (!task.tags['who'] || !task.tags['who'].split(',').includes(selectedAssignee))) return false;
         if (selectedDue && task.tags['due'] !== selectedDue) return false;
@@ -2104,7 +2114,7 @@ export const TodoApp = ({ storageMode, onLogout, onSetupSync, username: _usernam
       return [...baseFiltered, ...archivedTasks];
     }
     return baseFiltered;
-  }, [tasks, archivedTasks, activeSmartView, selectedProject, selectedContext, inputText, hideCompleted, hideHidden, hideFutureThreshold, hideFutureDue, selectedDue, selectedCreationDate, selectedThresholdDate, selectedCompletionDate]);
+  }, [tasks, archivedTasks, activeSmartView, selectedProject, linkedContext, selectedContext, inputText, hideCompleted, hideHidden, hideFutureThreshold, hideFutureDue, selectedDue, selectedCreationDate, selectedThresholdDate, selectedCompletionDate]);
 
   if (loading && tasks.length === 0) {
     return (

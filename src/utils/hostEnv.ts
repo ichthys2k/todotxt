@@ -13,6 +13,12 @@ export interface TodoTxtHost {
   name: string;
   /** Project filter to start with (without "+"), e.g. "kurs/m/6c". */
   initialProject?: string | null;
+  /**
+   * Context that counts as the same course as `initialProject` (without "@"),
+   * e.g. "kurs/m/6c": while that project is selected, tasks with this context
+   * are shown as well (project OR context).
+   */
+  initialContext?: string | null;
 }
 
 declare global {
@@ -23,7 +29,8 @@ declare global {
 
 /**
  * Event the host dispatches on the app's window to change the project filter:
- * `new CustomEvent(HOST_FILTER_EVENT, { detail: { project: 'kurs/m/6c' | null } })`
+ * `new CustomEvent(HOST_FILTER_EVENT, { detail: { project: 'kurs/m/6c' | null, context?: 'kurs/m/6c' | null } })`
+ * With `context`, tasks carrying `@context` are shown alongside those with `+project`.
  */
 export const HOST_FILTER_EVENT = 'todotxt:filter';
 
